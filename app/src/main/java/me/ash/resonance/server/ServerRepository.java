@@ -25,9 +25,9 @@ import okhttp3.Response;
 public class ServerRepository {
   private static final String TAG = "ServerRepository";
   private static final java.util.regex.Pattern VIDEO_ID_PATTERN =
-          java.util.regex.Pattern.compile("^[A-Za-z0-9_-]{11}$");
+      java.util.regex.Pattern.compile("^[A-Za-z0-9_-]{11}$");
   private static final java.util.regex.Pattern CONTENT_HASH_PATTERN =
-          java.util.regex.Pattern.compile("^[a-fA-F0-9]{64}$");
+      java.util.regex.Pattern.compile("^[a-fA-F0-9]{64}$");
   private static ServerRepository instance;
   private final Context context;
   private final ServerAuthStorage authStorage;
@@ -41,12 +41,12 @@ public class ServerRepository {
     this.context = context.getApplicationContext();
     this.authStorage = new ServerAuthStorage(this.context);
     this.client = new OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .build();
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .build();
     this.longTimeoutClient = client.newBuilder()
-            .readTimeout(30, TimeUnit.SECONDS)
-            .build();
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build();
     this.gson = new Gson();
   }
 
@@ -73,9 +73,9 @@ public class ServerRepository {
         String json = gson.toJson(loginReq);
 
         Request request = new Request.Builder()
-                .url(baseUrl + "/api/v1/auth/login")
-                .post(RequestBody.create(json, MediaType.parse("application/json")))
-                .build();
+            .url(baseUrl + "/api/v1/auth/login")
+            .post(RequestBody.create(json, MediaType.parse("application/json")))
+            .build();
 
         try (Response response = client.newCall(request).execute()) {
           if (response.isSuccessful() && response.body() != null) {
@@ -109,18 +109,18 @@ public class ServerRepository {
 
   public void scheduleBackup() {
     androidx.work.Constraints constraints = new androidx.work.Constraints.Builder()
-            .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
-            .build();
+        .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
+        .build();
 
     androidx.work.OneTimeWorkRequest backupRequest = new androidx.work.OneTimeWorkRequest.Builder(BackupWorker.class)
-            .setConstraints(constraints)
-            .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-            .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, androidx.work.WorkRequest.MIN_BACKOFF_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS)
-            .addTag("backup")
-            .build();
+        .setConstraints(constraints)
+        .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, androidx.work.WorkRequest.MIN_BACKOFF_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        .addTag("backup")
+        .build();
 
     androidx.work.WorkManager.getInstance(context)
-            .enqueueUniqueWork("local_music_backup", androidx.work.ExistingWorkPolicy.REPLACE, backupRequest);
+        .enqueueUniqueWork("local_music_backup", androidx.work.ExistingWorkPolicy.REPLACE, backupRequest);
   }
 
   // upload songs to the server
@@ -135,10 +135,10 @@ public class ServerRepository {
     String json = gson.toJson(req);
 
     Request request = new Request.Builder()
-            .url(baseUrl + "/api/v1/library/tracks/check")
-            .header("Authorization", "Bearer " + authStorage.getAccessToken())
-            .post(RequestBody.create(json, MediaType.parse("application/json")))
-            .build();
+        .url(baseUrl + "/api/v1/library/tracks/check")
+        .header("Authorization", "Bearer " + authStorage.getAccessToken())
+        .post(RequestBody.create(json, MediaType.parse("application/json")))
+        .build();
 
     try (Response response = client.newCall(request).execute()) {
       if (response.code() == 401 && refreshTokens()) {
@@ -158,10 +158,10 @@ public class ServerRepository {
     String json = gson.toJson(req);
 
     Request request = new Request.Builder()
-            .url(baseUrl + "/api/v1/uploads")
-            .header("Authorization", "Bearer " + authStorage.getAccessToken())
-            .post(RequestBody.create(json, MediaType.parse("application/json")))
-            .build();
+        .url(baseUrl + "/api/v1/uploads")
+        .header("Authorization", "Bearer " + authStorage.getAccessToken())
+        .post(RequestBody.create(json, MediaType.parse("application/json")))
+        .build();
 
     try (Response response = client.newCall(request).execute()) {
       if (response.code() == 401 && refreshTokens()) {
@@ -179,10 +179,10 @@ public class ServerRepository {
     String baseUrl = authStorage.getBaseUrl();
 
     Request request = new Request.Builder()
-            .url(baseUrl + "/api/v1/uploads/" + uploadId + "/chunks/" + chunkNumber)
-            .header("Authorization", "Bearer " + authStorage.getAccessToken())
-            .put(RequestBody.create(data, MediaType.parse("application/octet-stream")))
-            .build();
+        .url(baseUrl + "/api/v1/uploads/" + uploadId + "/chunks/" + chunkNumber)
+        .header("Authorization", "Bearer " + authStorage.getAccessToken())
+        .put(RequestBody.create(data, MediaType.parse("application/octet-stream")))
+        .build();
 
     try (Response response = client.newCall(request).execute()) {
       if (response.code() == 401 && refreshTokens()) {
@@ -202,10 +202,10 @@ public class ServerRepository {
     String json = gson.toJson(req);
 
     Request request = new Request.Builder()
-            .url(baseUrl + "/api/v1/uploads/" + uploadId + "/complete")
-            .header("Authorization", "Bearer " + authStorage.getAccessToken())
-            .post(RequestBody.create(json, MediaType.parse("application/json")))
-            .build();
+        .url(baseUrl + "/api/v1/uploads/" + uploadId + "/complete")
+        .header("Authorization", "Bearer " + authStorage.getAccessToken())
+        .post(RequestBody.create(json, MediaType.parse("application/json")))
+        .build();
 
     try (Response response = client.newCall(request).execute()) {
       if (response.code() == 401 && refreshTokens()) {
@@ -224,10 +224,10 @@ public class ServerRepository {
     String baseUrl = authStorage.getBaseUrl();
 
     Request request = new Request.Builder()
-            .url(baseUrl + "/api/v1/uploads/" + uploadId)
-            .header("Authorization", "Bearer " + authStorage.getAccessToken())
-            .delete()
-            .build();
+        .url(baseUrl + "/api/v1/uploads/" + uploadId)
+        .header("Authorization", "Bearer " + authStorage.getAccessToken())
+        .delete()
+        .build();
 
     try (Response response = client.newCall(request).execute()) {
       if (response.code() == 401 && refreshTokens()) {
@@ -262,10 +262,10 @@ public class ServerRepository {
     String json = gson.toJson(req);
 
     Request request = new Request.Builder()
-            .url(baseUrl + "/api/v1/library/tracks/metadata")
-            .header("Authorization", "Bearer " + authStorage.getAccessToken())
-            .post(RequestBody.create(json, MediaType.parse("application/json")))
-            .build();
+        .url(baseUrl + "/api/v1/library/tracks/metadata")
+        .header("Authorization", "Bearer " + authStorage.getAccessToken())
+        .post(RequestBody.create(json, MediaType.parse("application/json")))
+        .build();
 
     try (Response response = longTimeoutClient.newCall(request).execute()) {
       if (response.code() == 401 && refreshTokens()) {
@@ -293,9 +293,9 @@ public class ServerRepository {
       }
 
       Request request = new Request.Builder()
-              .url(url)
-              .header("Authorization", "Bearer " + authStorage.getAccessToken())
-              .build();
+          .url(url)
+          .header("Authorization", "Bearer " + authStorage.getAccessToken())
+          .build();
 
       try (Response response = client.newCall(request).execute()) {
         if (response.code() == 401) {
@@ -356,9 +356,9 @@ public class ServerRepository {
     String json = gson.toJson(refreshReq);
 
     Request request = new Request.Builder()
-            .url(baseUrl + "/api/v1/auth/refresh")
-            .post(RequestBody.create(json, MediaType.parse("application/json")))
-            .build();
+        .url(baseUrl + "/api/v1/auth/refresh")
+        .post(RequestBody.create(json, MediaType.parse("application/json")))
+        .build();
 
     try (Response response = client.newCall(request).execute()) {
       if (response.isSuccessful() && response.body() != null) {
@@ -375,9 +375,9 @@ public class ServerRepository {
 
     String baseUrl = authStorage.getBaseUrl();
     Request request = new Request.Builder()
-            .url(baseUrl + "/api/v1/tracks/" + serverId + "/stream-url")
-            .header("Authorization", "Bearer " + authStorage.getAccessToken())
-            .build();
+        .url(baseUrl + "/api/v1/tracks/" + serverId + "/stream-url")
+        .header("Authorization", "Bearer " + authStorage.getAccessToken())
+        .build();
 
     try (Response response = client.newCall(request).execute()) {
       if (response.code() == 401) {
@@ -402,10 +402,10 @@ public class ServerRepository {
     String json = gson.toJson(req);
 
     Request request = new Request.Builder()
-            .url(baseUrl + "/api/v1/playlists/sync")
-            .header("Authorization", "Bearer " + authStorage.getAccessToken())
-            .post(RequestBody.create(json, MediaType.parse("application/json")))
-            .build();
+        .url(baseUrl + "/api/v1/playlists/sync")
+        .header("Authorization", "Bearer " + authStorage.getAccessToken())
+        .post(RequestBody.create(json, MediaType.parse("application/json")))
+        .build();
 
     try (Response response = client.newCall(request).execute()) {
       if (response.code() == 401 && refreshTokens()) {
@@ -418,10 +418,46 @@ public class ServerRepository {
     }
   }
 
+  public RemotePlaylist[] getPlaylists() throws IOException {
+    return getJson("/api/v1/playlists", RemotePlaylist[].class);
+  }
+
+  public RemotePlaylistDetail getPlaylist(String id) throws IOException {
+    return getJson("/api/v1/playlists/" + id, RemotePlaylistDetail.class);
+  }
+
+  private <T> T getJson(String path, Class<T> type) throws IOException {
+    if (!authStorage.isConfigured()) throw new IOException("Server not configured");
+    Request request = new Request.Builder()
+        .url(authStorage.getBaseUrl() + path)
+        .header("Authorization", "Bearer " + authStorage.getAccessToken())
+        .build();
+    try (Response response = client.newCall(request).execute()) {
+      if (response.code() == 401 && refreshTokens()) return getJson(path, type);
+      if (!response.isSuccessful() || response.body() == null) {
+        throw new IOException("Request failed: " + response.code());
+      }
+      return gson.fromJson(response.body().string(), type);
+    }
+  }
+
   public interface AuthCallback {
     void onSuccess();
 
     void onError(Exception e);
+  }
+
+  public static class RemotePlaylist {
+    public String id, name, clientPlaylistId;
+    public int trackCount;
+  }
+
+  public static class RemotePlaylistDetail {
+    public List<RemoteTrack> tracks;
+  }
+
+  public static class RemoteTrack {
+    public String id, contentHash;
   }
 
   // API Models

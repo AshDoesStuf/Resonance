@@ -23,12 +23,12 @@ public class PlaylistOptionsSheet extends BottomSheetDialogFragment {
   private OnAction onRename, onDelete, onSync;
 
   public static PlaylistOptionsSheet newInstance(
-          String playlistName, OnAction onRename, OnAction onDelete) {
+      String playlistName, OnAction onRename, OnAction onDelete) {
     return newInstance(playlistName, onRename, onDelete, null);
   }
 
   public static PlaylistOptionsSheet newInstance(
-          String playlistName, OnAction onRename, OnAction onDelete, OnAction onSync) {
+      String playlistName, OnAction onRename, OnAction onDelete, OnAction onSync) {
     PlaylistOptionsSheet sheet = new PlaylistOptionsSheet();
     sheet.onRename = onRename;
     sheet.onDelete = onDelete;
@@ -50,6 +50,7 @@ public class PlaylistOptionsSheet extends BottomSheetDialogFragment {
   @Override
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
+    SheetInsets.apply(getDialog(), view);
 
     if (getDialog() != null && getDialog().getWindow() != null)
       getDialog().getWindow().setBackgroundDrawableResource(android.R.color.transparent);

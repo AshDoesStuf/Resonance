@@ -21,7 +21,6 @@ import androidx.appcompat.widget.SwitchCompat;
 import androidx.media3.session.MediaController;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.lifecycle.LiveData;
 import androidx.work.Data;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
@@ -98,27 +97,27 @@ public class SettingsActivity extends AppCompatActivity {
 
   private void bindBackupCard() {
     exportPlaylistsLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-              if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                android.net.Uri uri = result.getData().getData();
-                if (uri != null) {
-                  doExportPlaylists(uri);
-                }
-              }
+        new ActivityResultContracts.StartActivityForResult(),
+        result -> {
+          if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+            android.net.Uri uri = result.getData().getData();
+            if (uri != null) {
+              doExportPlaylists(uri);
             }
+          }
+        }
     );
 
     importPlaylistsLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-              if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                android.net.Uri uri = result.getData().getData();
-                if (uri != null) {
-                  doImportPlaylists(uri);
-                }
-              }
+        new ActivityResultContracts.StartActivityForResult(),
+        result -> {
+          if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+            android.net.Uri uri = result.getData().getData();
+            if (uri != null) {
+              doImportPlaylists(uri);
             }
+          }
+        }
     );
 
     findViewById(R.id.btnExportPlaylists).setOnClickListener(v -> {
@@ -140,6 +139,8 @@ public class SettingsActivity extends AppCompatActivity {
       me.ash.resonance.playlist.PlaylistSyncWorker.forceSync(this);
       android.widget.Toast.makeText(this, "Force syncing playlists...", android.widget.Toast.LENGTH_SHORT).show();
     });
+
+    findViewById(R.id.btnRestorePlaylists).setOnClickListener(v -> showRestoreDialog());
   }
 
   private void doExportPlaylists(android.net.Uri uri) {
@@ -148,10 +149,10 @@ public class SettingsActivity extends AppCompatActivity {
         me.ash.resonance.playlist.PlaylistManager pm = me.ash.resonance.playlist.PlaylistManager.get(this);
         org.json.JSONObject backup = new org.json.JSONObject();
         backup.put("version", 1);
-        
+
         org.json.JSONObject playlists = new org.json.JSONObject();
         for (java.util.Map.Entry<String, java.util.List<String>> e : pm.getAllPlaylists().entrySet()) {
-            playlists.put(e.getKey(), new org.json.JSONArray(e.getValue()));
+          playlists.put(e.getKey(), new org.json.JSONArray(e.getValue()));
         }
         backup.put("playlists", playlists);
         backup.put("favourites", new org.json.JSONArray(pm.getFavouriteIds()));
@@ -174,41 +175,88 @@ public class SettingsActivity extends AppCompatActivity {
         java.util.Scanner s = new java.util.Scanner(is).useDelimiter("\\A");
         String json = s.hasNext() ? s.next() : "";
         org.json.JSONObject backup = new org.json.JSONObject(json);
-        
+
         me.ash.resonance.playlist.PlaylistManager pm = me.ash.resonance.playlist.PlaylistManager.get(this);
-        
+
         if (backup.has("playlists")) {
-            org.json.JSONObject playlists = backup.getJSONObject("playlists");
-            java.util.Iterator<String> keys = playlists.keys();
-            while (keys.hasNext()) {
-                String name = keys.next();
-                org.json.JSONArray arr = playlists.getJSONArray(name);
-                java.util.List<String> ids = new java.util.ArrayList<>();
-                for (int i = 0; i < arr.length(); i++) ids.add(arr.getString(i));
-                
-                // Merge or replace? Let's append to existing or create new
-                for (String id : ids) pm.addToPlaylist(name, id);
-            }
+          org.json.JSONObject playlists = backup.getJSONObject("playlists");
+          java.util.Iterator<String> keys = playlists.keys();
+          while (keys.hasNext()) {
+            String name = keys.next();
+            org.json.JSONArray arr = playlists.getJSONArray(name);
+            java.util.List<String> ids = new java.util.ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) ids.add(arr.getString(i));
+
+            // Merge or replace? Let's append to existing or create new
+            for (String id : ids) pm.addToPlaylist(name, id);
+          }
         }
-        
+
         if (backup.has("favourites")) {
-            org.json.JSONArray favs = backup.getJSONArray("favourites");
-            for (int i = 0; i < favs.length(); i++) {
-                String id = favs.getString(i);
-                if (!pm.isFavourite(id)) pm.toggleFavourite(id);
-            }
+          org.json.JSONArray favs = backup.getJSONArray("favourites");
+          for (int i = 0; i < favs.length(); i++) {
+            String id = favs.getString(i);
+            if (!pm.isFavourite(id)) pm.toggleFavourite(id);
+          }
         }
 
         runOnUiThread(() -> {
-            android.widget.Toast.makeText(this, "Playlists imported and merged", android.widget.Toast.LENGTH_SHORT).show();
-            me.ash.resonance.MusicLoader.invalidate();
-            android.content.Intent intent = new android.content.Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
-            androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
+          android.widget.Toast.makeText(this, "Playlists imported and merged", android.widget.Toast.LENGTH_SHORT).show();
+          me.ash.resonance.MusicLoader.invalidate();
+          android.content.Intent intent = new android.content.Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
+          androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
         });
       } catch (Exception e) {
         runOnUiThread(() -> android.widget.Toast.makeText(this, "Import failed: " + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show());
       }
     }).start();
+  }
+
+  private void showRestoreDialog() {
+    new Thread(() -> {
+      try {
+        java.util.List<me.ash.resonance.server.ServerRepository.RemotePlaylist> missing =
+            me.ash.resonance.playlist.PlaylistRestorer.findMissing(this);
+        runOnUiThread(() -> {
+          if (isFinishing()) return;
+          if (missing.isEmpty()) {
+            toast("No deleted playlists found on server");
+            return;
+          }
+          String[] labels = new String[missing.size()];
+          boolean[] checked = new boolean[missing.size()];
+          for (int i = 0; i < labels.length; i++) {
+            labels[i] = missing.get(i).name + " (" + missing.get(i).trackCount + " songs)";
+          }
+          new androidx.appcompat.app.AlertDialog.Builder(this)
+              .setTitle("Restore playlists")
+              .setMultiChoiceItems(labels, checked, (d, i, on) -> checked[i] = on)
+              .setNegativeButton("Cancel", null)
+              .setPositiveButton("Restore", (d, w) -> restore(missing, checked))
+              .show();
+        });
+      } catch (Exception e) {
+        runOnUiThread(() -> toast("Restore failed: " + e.getMessage()));
+      }
+    }).start();
+  }
+
+  private void restore(java.util.List<me.ash.resonance.server.ServerRepository.RemotePlaylist> list,
+                       boolean[] checked) {
+    new Thread(() -> {
+      try {
+        for (int i = 0; i < checked.length; i++) {
+          if (checked[i]) me.ash.resonance.playlist.PlaylistRestorer.restore(this, list.get(i));
+        }
+        runOnUiThread(() -> toast("Playlists restored"));
+      } catch (Exception e) {
+        runOnUiThread(() -> toast("Restore failed: " + e.getMessage()));
+      }
+    }).start();
+  }
+
+  private void toast(String message) {
+    android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show();
   }
 
   private void updateCacheSize() {
@@ -331,28 +379,33 @@ public class SettingsActivity extends AppCompatActivity {
       android.widget.Toast.makeText(this, "Starting deep library repair...", android.widget.Toast.LENGTH_SHORT).show();
       new Thread(() -> {
         me.ash.resonance.db.AppDatabase db = me.ash.resonance.db.AppDatabase.get(this);
-        
+
         // 1. Gather all videoIds that need checking/repair
         java.util.Set<String> allVids = new java.util.HashSet<>();
-        
+
         // From database tables
-        for (me.ash.resonance.db.RemoteSongEntity s : db.remoteSongDao().getAll()) allVids.add(s.videoId);
-        for (me.ash.resonance.db.DownloadedSongEntity s : db.downloadedSongDao().getAll()) allVids.add(s.videoId);
-        for (me.ash.resonance.db.ImportedSongEntity s : db.importedSongDao().getAll()) allVids.add(s.videoId);
-        
+        for (me.ash.resonance.db.RemoteSongEntity s : db.remoteSongDao().getAll())
+          allVids.add(s.videoId);
+        for (me.ash.resonance.db.DownloadedSongEntity s : db.downloadedSongDao().getAll())
+          allVids.add(s.videoId);
+        for (me.ash.resonance.db.ImportedSongEntity s : db.importedSongDao().getAll())
+          allVids.add(s.videoId);
+
         // From Playlists
         try {
-            me.ash.resonance.playlist.PlaylistManager pm = me.ash.resonance.playlist.PlaylistManager.get(this);
-            allVids.addAll(pm.getFavouriteIds());
-            for (java.util.List<String> pids : pm.getAllPlaylists().values()) allVids.addAll(pids);
-        } catch (Exception ignored) {}
-        
+          me.ash.resonance.playlist.PlaylistManager pm = me.ash.resonance.playlist.PlaylistManager.get(this);
+          allVids.addAll(pm.getFavouriteIds());
+          for (java.util.List<String> pids : pm.getAllPlaylists().values()) allVids.addAll(pids);
+        } catch (Exception ignored) {
+        }
+
         // From Disk (OuterTune candidates)
         try {
-            for (me.ash.resonance.yt.OuterTuneImporter.ImportedSong s : me.ash.resonance.yt.OuterTuneImporter.findCandidates(this)) {
-                allVids.add(s.videoId);
-            }
-        } catch (Exception ignored) {}
+          for (me.ash.resonance.yt.OuterTuneImporter.ImportedSong s : me.ash.resonance.yt.OuterTuneImporter.findCandidates(this)) {
+            allVids.add(s.videoId);
+          }
+        } catch (Exception ignored) {
+        }
 
         // Filter out non-videoId IDs (local MediaStore integers)
         allVids.removeIf(id -> id == null || id.isEmpty() || id.matches("\\d+"));
@@ -362,81 +415,110 @@ public class SettingsActivity extends AppCompatActivity {
         me.ash.resonance.playback.PlaybackSessionStore.Session session = sessionStore.load(this);
         java.util.Map<String, androidx.media3.common.MediaItem> sessionCache = new java.util.HashMap<>();
         if (session != null && session.items() != null) {
-            for (androidx.media3.common.MediaItem item : session.items()) {
-                if (item.mediaId != null) sessionCache.put(item.mediaId, item);
-            }
+          for (androidx.media3.common.MediaItem item : session.items()) {
+            if (item.mediaId != null) sessionCache.put(item.mediaId, item);
+          }
         }
 
         // 3. Perform Repair
         int repairedCount = 0;
         for (String vid : allVids) {
-            // Check if we already have GOOD metadata in ANY table
-            me.ash.resonance.db.RemoteSongEntity r = db.remoteSongDao().getByVideoId(vid);
-            me.ash.resonance.db.DownloadedSongEntity d = db.downloadedSongDao().getByVideoId(vid);
-            me.ash.resonance.db.ImportedSongEntity i = db.importedSongDao().getByVideoId(vid);
-            
-            String bestTitle = null, bestArtist = null, bestAlbum = null, bestThumb = null;
-            long bestDuration = 0;
+          // Check if we already have GOOD metadata in ANY table
+          me.ash.resonance.db.RemoteSongEntity r = db.remoteSongDao().getByVideoId(vid);
+          me.ash.resonance.db.DownloadedSongEntity d = db.downloadedSongDao().getByVideoId(vid);
+          me.ash.resonance.db.ImportedSongEntity i = db.importedSongDao().getByVideoId(vid);
 
-            // Priority 1: Pick from existing tables if NOT broken
-            if (r != null && !isMetadataBroken(r.title, r.artist)) {
-                bestTitle = r.title; bestArtist = r.artist; bestAlbum = r.album; bestThumb = r.thumbnailUrl; bestDuration = r.durationSeconds;
-            } else if (d != null && !isMetadataBroken(d.title, d.artist)) {
-                bestTitle = d.title; bestArtist = d.artist; bestAlbum = d.album; bestThumb = d.thumbnailUrl; bestDuration = d.durationSeconds;
-            } else if (i != null && !isMetadataBroken(i.title, i.artist)) {
-                bestTitle = i.title; bestArtist = i.artist; bestAlbum = i.album; bestThumb = i.thumbnailUrl; bestDuration = i.durationSeconds;
+          String bestTitle = null, bestArtist = null, bestAlbum = null, bestThumb = null;
+          long bestDuration = 0;
+
+          // Priority 1: Pick from existing tables if NOT broken
+          if (r != null && !isMetadataBroken(r.title, r.artist)) {
+            bestTitle = r.title;
+            bestArtist = r.artist;
+            bestAlbum = r.album;
+            bestThumb = r.thumbnailUrl;
+            bestDuration = r.durationSeconds;
+          } else if (d != null && !isMetadataBroken(d.title, d.artist)) {
+            bestTitle = d.title;
+            bestArtist = d.artist;
+            bestAlbum = d.album;
+            bestThumb = d.thumbnailUrl;
+            bestDuration = d.durationSeconds;
+          } else if (i != null && !isMetadataBroken(i.title, i.artist)) {
+            bestTitle = i.title;
+            bestArtist = i.artist;
+            bestAlbum = i.album;
+            bestThumb = i.thumbnailUrl;
+            bestDuration = i.durationSeconds;
+          }
+
+          // Priority 2: Session Cache
+          if (isMetadataBroken(bestTitle, bestArtist) && sessionCache.containsKey(vid)) {
+            androidx.media3.common.MediaItem item = sessionCache.get(vid);
+            bestTitle = item.mediaMetadata.title != null ? item.mediaMetadata.title.toString() : null;
+            bestArtist = item.mediaMetadata.artist != null ? item.mediaMetadata.artist.toString() : null;
+            bestAlbum = item.mediaMetadata.albumTitle != null ? item.mediaMetadata.albumTitle.toString() : null;
+            bestThumb = item.mediaMetadata.artworkUri != null ? item.mediaMetadata.artworkUri.toString() : null;
+          }
+
+          // Priority 3: YouTube Network Fallback
+          if (isMetadataBroken(bestTitle, bestArtist)) {
+            try {
+              me.ash.resonance.yt.YtTrack track = me.ash.resonance.yt.YtMusicService.get().fetchTrackBlocking(vid);
+              if (track != null) {
+                bestTitle = track.title;
+                bestArtist = track.artist;
+                bestAlbum = track.albumName;
+                bestThumb = track.thumbnailUrl;
+                bestDuration = track.durationSeconds;
+                Thread.sleep(100);
+              }
+            } catch (Exception ignored) {
             }
-            
-            // Priority 2: Session Cache
-            if (isMetadataBroken(bestTitle, bestArtist) && sessionCache.containsKey(vid)) {
-                androidx.media3.common.MediaItem item = sessionCache.get(vid);
-                bestTitle = item.mediaMetadata.title != null ? item.mediaMetadata.title.toString() : null;
-                bestArtist = item.mediaMetadata.artist != null ? item.mediaMetadata.artist.toString() : null;
-                bestAlbum = item.mediaMetadata.albumTitle != null ? item.mediaMetadata.albumTitle.toString() : null;
-                bestThumb = item.mediaMetadata.artworkUri != null ? item.mediaMetadata.artworkUri.toString() : null;
+          }
+
+          if (!isMetadataBroken(bestTitle, bestArtist)) {
+            repairedCount++;
+            // Sync to Remote
+            if (r == null) r = new me.ash.resonance.db.RemoteSongEntity();
+            r.videoId = vid;
+            r.title = bestTitle;
+            r.artist = bestArtist;
+            r.album = bestAlbum != null ? bestAlbum : "YouTube Music";
+            r.thumbnailUrl = bestThumb;
+            r.durationSeconds = bestDuration;
+            r.duration = String.format("%d:%02d", bestDuration / 60, bestDuration % 60);
+            db.remoteSongDao().insert(r);
+
+            // Sync to Downloaded if exists
+            if (d != null) {
+              d.title = bestTitle;
+              d.artist = bestArtist;
+              d.album = r.album;
+              d.thumbnailUrl = bestThumb;
+              d.durationSeconds = bestDuration;
+              d.duration = r.duration;
+              db.downloadedSongDao().insert(d);
             }
 
-            // Priority 3: YouTube Network Fallback
-            if (isMetadataBroken(bestTitle, bestArtist)) {
-                try {
-                    me.ash.resonance.yt.YtTrack track = me.ash.resonance.yt.YtMusicService.get().fetchTrackBlocking(vid);
-                    if (track != null) {
-                        bestTitle = track.title; bestArtist = track.artist; bestAlbum = track.albumName; 
-                        bestThumb = track.thumbnailUrl; bestDuration = track.durationSeconds;
-                        Thread.sleep(100);
-                    }
-                } catch (Exception ignored) {}
+            // Sync to Imported if exists
+            if (i != null) {
+              i.title = bestTitle;
+              i.artist = bestArtist;
+              i.album = r.album;
+              i.thumbnailUrl = bestThumb;
+              i.durationSeconds = bestDuration;
+              i.duration = r.duration;
+              db.importedSongDao().insert(i);
             }
-
-            if (!isMetadataBroken(bestTitle, bestArtist)) {
-                repairedCount++;
-                // Sync to Remote
-                if (r == null) r = new me.ash.resonance.db.RemoteSongEntity();
-                r.videoId = vid; r.title = bestTitle; r.artist = bestArtist; r.album = bestAlbum != null ? bestAlbum : "YouTube Music";
-                r.thumbnailUrl = bestThumb; r.durationSeconds = bestDuration;
-                r.duration = String.format("%d:%02d", bestDuration / 60, bestDuration % 60);
-                db.remoteSongDao().insert(r);
-                
-                // Sync to Downloaded if exists
-                if (d != null) {
-                    d.title = bestTitle; d.artist = bestArtist; d.album = r.album; d.thumbnailUrl = bestThumb; 
-                    d.durationSeconds = bestDuration; d.duration = r.duration;
-                    db.downloadedSongDao().insert(d);
-                }
-                
-                // Sync to Imported if exists
-                if (i != null) {
-                    i.title = bestTitle; i.artist = bestArtist; i.album = r.album; i.thumbnailUrl = bestThumb;
-                    i.durationSeconds = bestDuration; i.duration = r.duration;
-                    db.importedSongDao().insert(i);
-                }
-            }
+          }
         }
 
         // 4. Reset Enriched Metadata
         java.util.List<me.ash.resonance.db.SongMetadataEntity> metadata = db.songMetadataDao().getAll();
         for (me.ash.resonance.db.SongMetadataEntity m : metadata) {
-          m.status = "PENDING"; m.retryCount = 0;
+          m.status = "PENDING";
+          m.retryCount = 0;
           db.songMetadataDao().update(m);
         }
         me.ash.resonance.metadata.MetadataRepository.get(this).scheduleEnrichment();
@@ -452,32 +534,32 @@ public class SettingsActivity extends AppCompatActivity {
     });
   }
 
-  private void ensureRemoteEntry(String videoId, 
+  private void ensureRemoteEntry(String videoId,
                                  androidx.media3.common.MediaMetadata metadata,
                                  me.ash.resonance.db.AppDatabase db,
                                  java.util.Map<String, me.ash.resonance.db.RemoteSongEntity> remoteMap) {
-      boolean exists = db.remoteSongDao().getByVideoId(videoId) != null 
-          || db.importedSongDao().countByVideoId(videoId) > 0
-          || db.downloadedSongDao().getByVideoId(videoId) != null;
-          
-      if (!exists) {
-        me.ash.resonance.db.RemoteSongEntity s = new me.ash.resonance.db.RemoteSongEntity();
-        s.videoId = videoId;
-        s.title = metadata.title != null ? metadata.title.toString() : "Unknown Title";
-        s.artist = metadata.artist != null ? metadata.artist.toString() : "Unknown Artist";
-        s.album = metadata.albumTitle != null ? metadata.albumTitle.toString() : "YouTube Music";
-        s.thumbnailUrl = metadata.artworkUri != null ? metadata.artworkUri.toString() : null;
-        s.duration = "0:00";
-        s.durationSeconds = 0;
-        db.remoteSongDao().insert(s);
-        remoteMap.put(videoId, s);
-      }
+    boolean exists = db.remoteSongDao().getByVideoId(videoId) != null
+        || db.importedSongDao().countByVideoId(videoId) > 0
+        || db.downloadedSongDao().getByVideoId(videoId) != null;
+
+    if (!exists) {
+      me.ash.resonance.db.RemoteSongEntity s = new me.ash.resonance.db.RemoteSongEntity();
+      s.videoId = videoId;
+      s.title = metadata.title != null ? metadata.title.toString() : "Unknown Title";
+      s.artist = metadata.artist != null ? metadata.artist.toString() : "Unknown Artist";
+      s.album = metadata.albumTitle != null ? metadata.albumTitle.toString() : "YouTube Music";
+      s.thumbnailUrl = metadata.artworkUri != null ? metadata.artworkUri.toString() : null;
+      s.duration = "0:00";
+      s.durationSeconds = 0;
+      db.remoteSongDao().insert(s);
+      remoteMap.put(videoId, s);
+    }
   }
 
   private boolean isMetadataBroken(String title, String artist) {
-      if (title == null || title.isEmpty() || title.equalsIgnoreCase("Unknown Title") || title.equalsIgnoreCase("Unknown")) return true;
-      if (artist == null || artist.isEmpty() || artist.equalsIgnoreCase("Unknown Artist") || artist.equalsIgnoreCase("Unknown")) return true;
-      return false;
+    if (title == null || title.isEmpty() || title.equalsIgnoreCase("Unknown Title") || title.equalsIgnoreCase("Unknown"))
+      return true;
+    return artist == null || artist.isEmpty() || artist.equalsIgnoreCase("Unknown Artist") || artist.equalsIgnoreCase("Unknown");
   }
 
   private void bindServerCard() {
@@ -637,16 +719,16 @@ public class SettingsActivity extends AppCompatActivity {
 
     PlayerPosition current = MiniPlayerPositionManager.get(this).currentPosition();
     togglePlayerPosition.check(
-            current == PlayerPosition.DOCKED
-                    ? R.id.btnPositionDocked
-                    : R.id.btnPositionFloating
+        current == PlayerPosition.DOCKED
+            ? R.id.btnPositionDocked
+            : R.id.btnPositionFloating
     );
     tvPositionHint.setText(current == PlayerPosition.DOCKED ? "Docked" : "Floating");
 
     togglePlayerPosition.setOnCheckedChangeListener((group, checkedId) -> {
       PlayerPosition chosen = (checkedId == R.id.btnPositionDocked)
-              ? PlayerPosition.DOCKED
-              : PlayerPosition.FLOATING;
+          ? PlayerPosition.DOCKED
+          : PlayerPosition.FLOATING;
       tvPositionHint.setText(chosen == PlayerPosition.DOCKED ? "Docked" : "Floating");
       MiniPlayerPositionManager.get(this).setPosition(chosen);
     });
@@ -677,18 +759,18 @@ public class SettingsActivity extends AppCompatActivity {
 
   private void observeImportWork() {
     WorkManager.getInstance(this)
-            .getWorkInfosByTagLiveData("OuterTuneImport")
-            .observe(this, workInfos -> {
-              if (workInfos == null || workInfos.isEmpty()) return;
+        .getWorkInfosByTagLiveData("OuterTuneImport")
+        .observe(this, workInfos -> {
+          if (workInfos == null || workInfos.isEmpty()) return;
 
-              // Find the most relevant work info (the one that is running or was last completed)
-              WorkInfo workInfo = workInfos.stream()
-                      .filter(w -> w.getState() == WorkInfo.State.RUNNING)
-                      .findFirst()
-                      .orElse(workInfos.get(workInfos.size() - 1));
+          // Find the most relevant work info (the one that is running or was last completed)
+          WorkInfo workInfo = workInfos.stream()
+              .filter(w -> w.getState() == WorkInfo.State.RUNNING)
+              .findFirst()
+              .orElse(workInfos.get(workInfos.size() - 1));
 
-              updateImportUI(workInfo);
-            });
+          updateImportUI(workInfo);
+        });
   }
 
   @SuppressLint("SetTextI18n")

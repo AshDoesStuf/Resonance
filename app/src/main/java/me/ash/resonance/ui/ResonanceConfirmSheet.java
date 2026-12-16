@@ -27,7 +27,7 @@ public class ResonanceConfirmSheet extends BottomSheetDialogFragment {
   private OnConfirm callback;
 
   public static ResonanceConfirmSheet newInstance(
-          String title, String message, OnConfirm callback) {
+      String title, String message, OnConfirm callback) {
     ResonanceConfirmSheet sheet = new ResonanceConfirmSheet();
     sheet.callback = callback;
     Bundle b = new Bundle();
@@ -48,6 +48,7 @@ public class ResonanceConfirmSheet extends BottomSheetDialogFragment {
   @Override
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
+    SheetInsets.apply(getDialog(), view);
 
     if (getDialog() != null && getDialog().getWindow() != null)
       getDialog().getWindow().setBackgroundDrawableResource(android.R.color.transparent);

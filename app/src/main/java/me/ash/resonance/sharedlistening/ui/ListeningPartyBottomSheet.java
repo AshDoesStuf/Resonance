@@ -25,6 +25,7 @@ import me.ash.resonance.R;
 import me.ash.resonance.services.MusicService;
 import me.ash.resonance.sharedlistening.session.ConnectedListener;
 import me.ash.resonance.sharedlistening.session.SessionManager;
+import me.ash.resonance.ui.SheetInsets;
 
 public class ListeningPartyBottomSheet extends BottomSheetDialogFragment {
 
@@ -50,6 +51,7 @@ public class ListeningPartyBottomSheet extends BottomSheetDialogFragment {
   @Override
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
+    SheetInsets.apply(getDialog(), view);
 
     tvSessionStatus = view.findViewById(R.id.tvSessionStatus);
     tvSessionCode = view.findViewById(R.id.tvSessionCode);
@@ -109,17 +111,17 @@ public class ListeningPartyBottomSheet extends BottomSheetDialogFragment {
   private String[] requiredNearbyPermissions() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       return new String[]{
-              Manifest.permission.BLUETOOTH_SCAN,
-              Manifest.permission.BLUETOOTH_ADVERTISE,
-              Manifest.permission.BLUETOOTH_CONNECT,
-              Manifest.permission.ACCESS_FINE_LOCATION,
-              Manifest.permission.ACCESS_COARSE_LOCATION,
-              Manifest.permission.NEARBY_WIFI_DEVICES
+          Manifest.permission.BLUETOOTH_SCAN,
+          Manifest.permission.BLUETOOTH_ADVERTISE,
+          Manifest.permission.BLUETOOTH_CONNECT,
+          Manifest.permission.ACCESS_FINE_LOCATION,
+          Manifest.permission.ACCESS_COARSE_LOCATION,
+          Manifest.permission.NEARBY_WIFI_DEVICES
       };
     } else {
       return new String[]{
-              Manifest.permission.ACCESS_FINE_LOCATION,
-              Manifest.permission.ACCESS_COARSE_LOCATION
+          Manifest.permission.ACCESS_FINE_LOCATION,
+          Manifest.permission.ACCESS_COARSE_LOCATION
       };
     }
   }
@@ -127,7 +129,7 @@ public class ListeningPartyBottomSheet extends BottomSheetDialogFragment {
   private boolean hasNearbyPermissions() {
     for (String permission : requiredNearbyPermissions()) {
       if (ContextCompat.checkSelfPermission(requireContext(), permission)
-              != PackageManager.PERMISSION_GRANTED) {
+          != PackageManager.PERMISSION_GRANTED) {
         return false;
       }
     }

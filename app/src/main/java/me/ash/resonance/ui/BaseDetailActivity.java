@@ -86,9 +86,17 @@ public abstract class BaseDetailActivity extends AppCompatActivity {
       header.setOnTouchListener(swipeListener);
     }
 
+    // Don't pad the root by the nav bar height: that lifted the docked mini player
+    // off the bottom and left a strip of the root background (a differently
+    // coloured band) over the gesture area. Instead only the song list is
+    // padded, so its last rows scroll clear of the gesture bar, and the docked
+    // mini player stays flush with the bottom like it does on the main screen.
+    View songList = findViewById(R.id.rvDetailSongs);
+    final int songListBasePadding = songList.getPaddingBottom();
     ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root), (v, insets) -> {
       int navBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
-      v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), navBar);
+      songList.setPadding(songList.getPaddingLeft(), songList.getPaddingTop(),
+          songList.getPaddingRight(), songListBasePadding + navBar);
       return insets;
     });
 

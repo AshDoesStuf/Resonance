@@ -36,6 +36,7 @@ import me.ash.resonance.db.DownloadedSongEntity;
 import me.ash.resonance.db.ImportedSongEntity;
 import me.ash.resonance.services.PlaylistSuggestionService;
 import me.ash.resonance.song.Song;
+import me.ash.resonance.ui.SheetInsets;
 import me.ash.resonance.yt.YtDownloadManager;
 import me.ash.resonance.yt.YtMusicService;
 import me.ash.resonance.yt.YtTrack;
@@ -100,6 +101,7 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
   @Override
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
+    SheetInsets.apply(getDialog(), view);
 
     progressBar = view.findViewById(R.id.progressSuggest);
     tvEmpty = view.findViewById(R.id.tvSuggestEmpty);
@@ -136,8 +138,8 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
   private void onSelectionChanged(int selectedCount) {
     btnAddSelected.setEnabled(selectedCount > 0);
     btnAddSelected.setText(selectedCount > 0
-            ? "Add " + selectedCount + " song" + (selectedCount == 1 ? "" : "s")
-            : "Add selected");
+        ? "Add " + selectedCount + " song" + (selectedCount == 1 ? "" : "s")
+        : "Add selected");
   }
 
   // ── Selection callback ────────────────────────────────────────────────────
@@ -194,7 +196,7 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
 
       for (Song song : sample) {
         String query = ((song.title != null ? song.title : "") + " " +
-                (song.artist != null ? song.artist : "")).trim();
+            (song.artist != null ? song.artist : "")).trim();
 
         YtMusicService.get().search(query, YoutubeSearchQueryHandlerFactory.MUSIC_SONGS, new YtMusicService.SearchCallback() {
           @Override
@@ -227,39 +229,39 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
 
       // Step 3: get suggestions, cache them, then filter and show
       new PlaylistSuggestionService().suggest(resolvedSeeds, 50,
-              new YtMusicService.SearchCallback() {
-                @Override
-                public void onResults(List<YtTrack> tracks) {
-                  if (getActivity() == null) return;
+          new YtMusicService.SearchCallback() {
+            @Override
+            public void onResults(List<YtTrack> tracks) {
+              if (getActivity() == null) return;
 
-                  // Cache the raw (unfiltered) results so re-opens are instant.
-                  // Filtering is cheap and always re-run against the live playlist.
-                  if (tracks != null && !tracks.isEmpty()) {
-                    suggestionCache.put(playlistName, new CachedSuggestions(tracks));
-                  }
+              // Cache the raw (unfiltered) results so re-opens are instant.
+              // Filtering is cheap and always re-run against the live playlist.
+              if (tracks != null && !tracks.isEmpty()) {
+                suggestionCache.put(playlistName, new CachedSuggestions(tracks));
+              }
 
-                  List<YtTrack> filtered = filterExisting(tracks, excluded);
+              List<YtTrack> filtered = filterExisting(tracks, excluded);
 
-                  getActivity().runOnUiThread(() -> {
-                    if (filtered.isEmpty()) {
-                      setState(State.EMPTY);
-                    } else {
-                      adapter.setTracks(filtered);
-                      setState(State.RESULTS);
-                    }
-                  });
-                }
-
-                @Override
-                public void onError(Exception e) {
-                  if (getActivity() == null) return;
-                  getActivity().runOnUiThread(() -> {
-                    setState(State.EMPTY);
-                    Toast.makeText(requireContext(),
-                            "Could not load suggestions", Toast.LENGTH_SHORT).show();
-                  });
+              getActivity().runOnUiThread(() -> {
+                if (filtered.isEmpty()) {
+                  setState(State.EMPTY);
+                } else {
+                  adapter.setTracks(filtered);
+                  setState(State.RESULTS);
                 }
               });
+            }
+
+            @Override
+            public void onError(Exception e) {
+              if (getActivity() == null) return;
+              getActivity().runOnUiThread(() -> {
+                setState(State.EMPTY);
+                Toast.makeText(requireContext(),
+                    "Could not load suggestions", Toast.LENGTH_SHORT).show();
+              });
+            }
+          });
     });
 
     pool.shutdown();
@@ -276,8 +278,8 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
     Set<String> excluded = new HashSet<>();
 
     List<String> playlistIds = PlaylistManager.get(requireContext())
-            .getAllPlaylists()
-            .getOrDefault(playlistName, new ArrayList<>());
+        .getAllPlaylists()
+        .getOrDefault(playlistName, new ArrayList<>());
 
     Set<String> playlistIdSet = new HashSet<>(playlistIds);
 
@@ -357,8 +359,8 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
         // Kick off background downloads for tracks not already on device
         if (!toDownload.isEmpty()) {
           Toast.makeText(requireContext(),
-                  "Downloading " + toDownload.size() + " song" + (toDownload.size() == 1 ? "" : "s") + "…",
-                  Toast.LENGTH_SHORT).show();
+              "Downloading " + toDownload.size() + " song" + (toDownload.size() == 1 ? "" : "s") + "…",
+              Toast.LENGTH_SHORT).show();
 
           for (YtTrack track : toDownload) {
             dlm.download(track, new YtDownloadManager.DownloadCallback() {
@@ -376,9 +378,9 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
                 // Post a toast so the user knows if a specific track failed
                 if (getActivity() != null) {
                   getActivity().runOnUiThread(() ->
-                          Toast.makeText(requireContext(),
-                                  "Download failed: " + track.title,
-                                  Toast.LENGTH_SHORT).show());
+                      Toast.makeText(requireContext(),
+                          "Download failed: " + track.title,
+                          Toast.LENGTH_SHORT).show());
                 }
               }
             });

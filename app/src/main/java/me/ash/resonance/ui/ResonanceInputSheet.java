@@ -30,7 +30,7 @@ public class ResonanceInputSheet extends BottomSheetDialogFragment {
   private OnConfirm callback;
 
   public static ResonanceInputSheet newInstance(
-          String title, String hint, String prefill, String confirmLabel, OnConfirm callback) {
+      String title, String hint, String prefill, String confirmLabel, OnConfirm callback) {
     ResonanceInputSheet sheet = new ResonanceInputSheet();
     sheet.callback = callback;
     Bundle b = new Bundle();
@@ -53,6 +53,7 @@ public class ResonanceInputSheet extends BottomSheetDialogFragment {
   @Override
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
+    SheetInsets.apply(getDialog(), view);
 
     if (getDialog() != null && getDialog().getWindow() != null)
       getDialog().getWindow().setBackgroundDrawableResource(android.R.color.transparent);
@@ -74,13 +75,13 @@ public class ResonanceInputSheet extends BottomSheetDialogFragment {
     }
 
     ((TextView) view.findViewById(R.id.btnInputConfirm))
-            .setText(args.getString(ARG_BTN, "Confirm"));
+        .setText(args.getString(ARG_BTN, "Confirm"));
 
     // Show keyboard automatically
     et.requestFocus();
     if (getDialog() != null && getDialog().getWindow() != null)
       getDialog().getWindow().setSoftInputMode(
-              WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+          WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
 
     view.findViewById(R.id.btnInputCancel).setOnClickListener(v -> dismiss());
 

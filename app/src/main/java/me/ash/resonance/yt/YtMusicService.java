@@ -59,17 +59,17 @@ public class YtMusicService {
   private static final String INNERTUBE_BASE_URL_YT = "https://www.youtube.com/youtubei/v1/";
   // OuterTune's User-Agent for web-based clients (latest Firefox ESR)
   private static final String USER_AGENT_WEB =
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0";
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0";
   // VisionOS client UA — used for both the player request and (must be matched)
   // the media/CDN request that actually streams the audio bytes.
   private static final String USER_AGENT_VISIONOS =
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
-                  + "(KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+          + "(KHTML, like Gecko) Version/18.0 Safari/605.1.15";
   private static final String USER_AGENT_IOS =
-          "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
+      "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
   private static final String USER_AGENT_ANDROID_VR =
-          "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12; en_US; "
-                  + "Oculus Quest 3; Build/SQ3A.220605.009.A1; Cronet/132.0.6808.3)";
+      "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12; en_US; "
+          + "Oculus Quest 3; Build/SQ3A.220605.009.A1; Cronet/132.0.6808.3)";
   private static final long VISITOR_DATA_TTL_MS = 60 * 60 * 1000L; // 1 hour
   private static final long SEARCH_CACHE_TTL_MS = 10 * 60 * 1000L; // 10 minutes
   // ── Singleton ─────────────────────────────────────────────────────────────
@@ -91,7 +91,7 @@ public class YtMusicService {
   private final Context context; // add field
   private final Object[] resolveLocks = new Object[32];
   public volatile String activeStreamUserAgent =
-          "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
+      "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
   public OkHttpClient http;
   private long visitorDataFetchedAt = 0;
   private volatile String visitorData = null;
@@ -105,22 +105,22 @@ public class YtMusicService {
     this.http = buildHttpClient(context);
     ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
     cm.registerNetworkCallback(
-            new NetworkRequest.Builder()
-                    .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
-                    .build(),
-            new ConnectivityManager.NetworkCallback() {
-              @Override
-              public void onAvailable(Network network) {
-                Log.d(TAG, "VPN connected — rebuilding HTTP client");
-                rebuildHttpClient(context, network);
-              }
+        new NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+            .build(),
+        new ConnectivityManager.NetworkCallback() {
+          @Override
+          public void onAvailable(Network network) {
+            Log.d(TAG, "VPN connected — rebuilding HTTP client");
+            rebuildHttpClient(context, network);
+          }
 
-              @Override
-              public void onLost(Network network) {
-                Log.d(TAG, "VPN lost — rebuilding HTTP client without VPN binding");
-                rebuildHttpClient(context, null);
-              }
-            }
+          @Override
+          public void onLost(Network network) {
+            Log.d(TAG, "VPN lost — rebuilding HTTP client without VPN binding");
+            rebuildHttpClient(context, null);
+          }
+        }
     );
 
 
@@ -141,8 +141,8 @@ public class YtMusicService {
 
   private static OkHttpClient buildHttpClient(Context context) {
     OkHttpClient.Builder builder = new OkHttpClient.Builder()
-            .connectTimeout(15, SECONDS)
-            .readTimeout(20, SECONDS);
+        .connectTimeout(15, SECONDS)
+        .readTimeout(20, SECONDS);
 
     android.net.Network vpn = getVpnNetwork(context); // or capture from loop
     if (vpn != null) {
@@ -198,12 +198,12 @@ public class YtMusicService {
 
   private static android.net.Network getVpnNetwork(Context context) {
     android.net.ConnectivityManager cm =
-            (android.net.ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        (android.net.ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
     if (cm == null) return null;
     for (android.net.Network net : cm.getAllNetworks()) {
       android.net.NetworkCapabilities caps = cm.getNetworkCapabilities(net);
       if (caps != null && caps.hasTransport(
-              android.net.NetworkCapabilities.TRANSPORT_VPN)) {
+          android.net.NetworkCapabilities.TRANSPORT_VPN)) {
         return net;
       }
     }
@@ -247,9 +247,9 @@ public class YtMusicService {
     if (playerCache == null) {
       File cacheDir = new File(context.getCacheDir(), "exoplayer");
       playerCache = new SimpleCache(
-              cacheDir,
-              new LeastRecentlyUsedCacheEvictor(50 * 1024 * 1024L), // 50 MB
-              new StandaloneDatabaseProvider(context)
+          cacheDir,
+          new LeastRecentlyUsedCacheEvictor(50 * 1024 * 1024L), // 50 MB
+          new StandaloneDatabaseProvider(context)
       );
     }
     return playerCache;
@@ -279,10 +279,24 @@ public class YtMusicService {
     fileOrDirectory.delete();
   }
 
+  private static long parseDurationText(String text) {
+    try {
+      String[] parts = text.split(":");
+      if (parts.length == 2) {
+        return Long.parseLong(parts[0]) * 60 + Long.parseLong(parts[1]);
+      } else if (parts.length == 3) {
+        return Long.parseLong(parts[0]) * 3600 + Long.parseLong(parts[1]) * 60 + Long.parseLong(parts[2]);
+      }
+    } catch (Exception ignored) {
+    }
+    return 0;
+  }
+  // ── Track metadata ────────────────────────────────────────────────────────
+
   private synchronized void rebuildHttpClient(Context context, @Nullable Network vpn) {
     OkHttpClient.Builder b = new OkHttpClient.Builder()
-            .connectTimeout(15, SECONDS)
-            .readTimeout(20, SECONDS);
+        .connectTimeout(15, SECONDS)
+        .readTimeout(20, SECONDS);
     if (vpn != null) {
       b.socketFactory(vpn.getSocketFactory());
       b.dns(hostname -> {
@@ -300,7 +314,8 @@ public class YtMusicService {
     this.http = b.build();
     NewPipe.init(new OkHttpDownloader(this.http)); // re-init NewPipe downloader too
   }
-  // ── Track metadata ────────────────────────────────────────────────────────
+
+  // ── Related tracks ────────────────────────────────────────────────────────
 
   /**
    * Async variant — callbacks delivered on a background thread.
@@ -322,7 +337,7 @@ public class YtMusicService {
     });
   }
 
-  // ── Related tracks ────────────────────────────────────────────────────────
+  // ── Innertube player — core stream resolution ─────────────────────────────
 
   public StreamData resolveStreamUrlBlocking(String videoId) throws Exception {
     // Per-videoId lock so concurrent ExoPlayer open() calls don't
@@ -357,7 +372,7 @@ public class YtMusicService {
     }
   }
 
-  // ── Innertube player — core stream resolution ─────────────────────────────
+  // ── IOS client ────────────────────────────────────────────────────────────
 
   public void evictStreamCache(String videoId) {
     synchronized (streamCache) {
@@ -365,8 +380,6 @@ public class YtMusicService {
     }
     Log.d(TAG, "Stream cache evicted for " + videoId);
   }
-
-  // ── IOS client ────────────────────────────────────────────────────────────
 
   /**
    * Search YouTube for tracks matching {@code query}.
@@ -380,7 +393,7 @@ public class YtMusicService {
     // Normalise filter so the cache key is always consistent
     final String resolvedFilter;
     if (YoutubeSearchQueryHandlerFactory.MUSIC_VIDEOS.equals(filterType)
-            || YoutubeSearchQueryHandlerFactory.VIDEOS.equals(filterType)) {
+        || YoutubeSearchQueryHandlerFactory.VIDEOS.equals(filterType)) {
       resolvedFilter = filterType;
     } else {
       resolvedFilter = YoutubeSearchQueryHandlerFactory.MUSIC_SONGS;
@@ -402,12 +415,12 @@ public class YtMusicService {
       try {
         Log.d(TAG, "Search cache MISS: " + cacheKey);
         YoutubeService service = (YoutubeService)
-                NewPipe.getService(ServiceList.YouTube.getServiceId());
+            NewPipe.getService(ServiceList.YouTube.getServiceId());
 
         SearchExtractor extractor = service.getSearchExtractor(
-                query,
-                Collections.singletonList(resolvedFilter),
-                ""
+            query,
+            Collections.singletonList(resolvedFilter),
+            ""
         );
         extractor.fetchPage();
 
@@ -417,10 +430,10 @@ public class YtMusicService {
         for (InfoItem item : page.getItems()) {
           if (item instanceof StreamInfoItem si) {
             String thumb = si.getThumbnails().isEmpty() ? null
-                    : si.getThumbnails().get(si.getThumbnails().size() - 1).getUrl();
+                : si.getThumbnails().get(si.getThumbnails().size() - 1).getUrl();
             String vid = extractVideoId(si.getUrl());
             tracks.add(new YtTrack(vid, si.getName(), si.getUploaderName(),
-                    null, thumb, si.getDuration(), si.getUrl()));
+                null, thumb, si.getDuration(), si.getUrl()));
           }
         }
 
@@ -453,7 +466,7 @@ public class YtMusicService {
   public boolean isSearchCached(String query, String filterType) {
     final String resolvedFilter;
     if (YoutubeSearchQueryHandlerFactory.MUSIC_VIDEOS.equals(filterType)
-            || YoutubeSearchQueryHandlerFactory.VIDEOS.equals(filterType)) {
+        || YoutubeSearchQueryHandlerFactory.VIDEOS.equals(filterType)) {
       resolvedFilter = filterType;
     } else {
       resolvedFilter = YoutubeSearchQueryHandlerFactory.MUSIC_SONGS;
@@ -463,7 +476,6 @@ public class YtMusicService {
       return cached != null && !cached.isExpired();
     }
   }
-
 
   /**
    * Search YouTube Music for albums matching {@code query}.
@@ -488,12 +500,12 @@ public class YtMusicService {
       try {
         Log.d(TAG, "Album search cache MISS: " + cacheKey);
         YoutubeService service = (YoutubeService)
-                NewPipe.getService(ServiceList.YouTube.getServiceId());
+            NewPipe.getService(ServiceList.YouTube.getServiceId());
 
         SearchExtractor extractor = service.getSearchExtractor(
-                query,
-                Collections.singletonList(YoutubeSearchQueryHandlerFactory.MUSIC_ALBUMS),
-                ""
+            query,
+            Collections.singletonList(YoutubeSearchQueryHandlerFactory.MUSIC_ALBUMS),
+            ""
         );
         extractor.fetchPage();
 
@@ -503,13 +515,13 @@ public class YtMusicService {
         for (InfoItem item : page.getItems()) {
           if (item instanceof PlaylistInfoItem pi) {
             String thumb = pi.getThumbnails().isEmpty() ? null
-                    : pi.getThumbnails().get(pi.getThumbnails().size() - 1).getUrl();
+                : pi.getThumbnails().get(pi.getThumbnails().size() - 1).getUrl();
             albums.add(new YtAlbum(
-                    pi.getUrl(),
-                    pi.getName(),
-                    cleanArtist(pi.getUploaderName()),
-                    thumb,
-                    pi.getUrl()
+                pi.getUrl(),
+                pi.getName(),
+                cleanArtist(pi.getUploaderName()),
+                thumb,
+                pi.getUrl()
             ));
           }
         }
@@ -550,12 +562,12 @@ public class YtMusicService {
       try {
         Log.d(TAG, "Artist search cache MISS: " + cacheKey);
         YoutubeService service = (YoutubeService)
-                NewPipe.getService(ServiceList.YouTube.getServiceId());
+            NewPipe.getService(ServiceList.YouTube.getServiceId());
 
         SearchExtractor extractor = service.getSearchExtractor(
-                query,
-                Collections.singletonList(YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS),
-                ""
+            query,
+            Collections.singletonList(YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS),
+            ""
         );
         extractor.fetchPage();
 
@@ -565,12 +577,12 @@ public class YtMusicService {
         for (InfoItem item : page.getItems()) {
           if (item instanceof ChannelInfoItem ci) {
             String thumb = ci.getThumbnails().isEmpty() ? null
-                    : ci.getThumbnails().get(ci.getThumbnails().size() - 1).getUrl();
+                : ci.getThumbnails().get(ci.getThumbnails().size() - 1).getUrl();
             artists.add(new YtArtist(
-                    ci.getUrl(),
-                    cleanArtist(ci.getName()),
-                    thumb,
-                    ci.getUrl()
+                ci.getUrl(),
+                cleanArtist(ci.getName()),
+                thumb,
+                ci.getUrl()
             ));
           }
         }
@@ -596,56 +608,56 @@ public class YtMusicService {
     }
   }
 
+  // ── WEB_REMIX client ──────────────────────────────────────────────────────
+
   public void evictArtistSearchCache(String query) {
     synchronized (artistSearchCache) {
       artistSearchCache.remove(query + "::" + YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS);
     }
   }
 
-  // ── WEB_REMIX client ──────────────────────────────────────────────────────
-
   /**
    * Fetches track metadata directly from YouTube Music Innertube API (/next and /player).
    * Unlike standard web scraping via NewPipe's StreamInfo:
    * 1. It extracts album metadata (albumName) from YT Music's byline runs.
    * 2. It avoids 403 / age-restriction / private errors by sending Innertube client context
-   *    (WEB_REMIX / VISIONOS) with contentCheckOk and racyCheckOk.
+   * (WEB_REMIX / VISIONOS) with contentCheckOk and racyCheckOk.
    */
   public YtTrack fetchTrackFromInnertube(String videoId) {
     try {
       String vd = getOrFetchVisitorData();
 
       org.json.JSONObject clientCtx = new org.json.JSONObject()
-              .put("clientName", "WEB_REMIX")
-              .put("clientVersion", "1.20250310.01.00")
-              .put("hl", "en")
-              .put("gl", "US");
+          .put("clientName", "WEB_REMIX")
+          .put("clientVersion", "1.20250310.01.00")
+          .put("hl", "en")
+          .put("gl", "US");
       if (vd != null) clientCtx.put("visitorData", vd);
 
       org.json.JSONObject body = new org.json.JSONObject()
-              .put("videoId", videoId)
-              .put("context", new org.json.JSONObject().put("client", clientCtx))
-              .put("contentCheckOk", true)
-              .put("racyCheckOk", true);
+          .put("videoId", videoId)
+          .put("context", new org.json.JSONObject().put("client", clientCtx))
+          .put("contentCheckOk", true)
+          .put("racyCheckOk", true);
 
       okhttp3.RequestBody requestBody = okhttp3.RequestBody.create(
-              body.toString().getBytes(StandardCharsets.UTF_8),
-              okhttp3.MediaType.parse("application/json; charset=utf-8")
+          body.toString().getBytes(StandardCharsets.UTF_8),
+          okhttp3.MediaType.parse("application/json; charset=utf-8")
       );
 
       // Step 1: Query /next endpoint for full YT Music metadata (including Album)
       okhttp3.Request nextRequest = new okhttp3.Request.Builder()
-              .url(INNERTUBE_BASE_URL + "next?prettyPrint=false")
-              .post(requestBody)
-              .header("Content-Type", "application/json")
-              .header("User-Agent", USER_AGENT_WEB)
-              .header("X-YouTube-Client-Name", "67")
-              .header("X-YouTube-Client-Version", "1.20250310.01.00")
-              .header("X-Goog-Api-Format-Version", "1")
-              .header("X-Origin", "https://music.youtube.com")
-              .header("Referer", "https://music.youtube.com/")
-              .header("Origin", "https://music.youtube.com")
-              .build();
+          .url(INNERTUBE_BASE_URL + "next?prettyPrint=false")
+          .post(requestBody)
+          .header("Content-Type", "application/json")
+          .header("User-Agent", USER_AGENT_WEB)
+          .header("X-YouTube-Client-Name", "67")
+          .header("X-YouTube-Client-Version", "1.20250310.01.00")
+          .header("X-Goog-Api-Format-Version", "1")
+          .header("X-Origin", "https://music.youtube.com")
+          .header("Referer", "https://music.youtube.com/")
+          .header("Origin", "https://music.youtube.com")
+          .build();
 
       try (okhttp3.Response response = http.newCall(nextRequest).execute()) {
         if (response.isSuccessful() && response.body() != null) {
@@ -659,14 +671,14 @@ public class YtMusicService {
 
       // Step 2: Fallback to /player endpoint if /next did not yield a track
       okhttp3.Request playerRequest = new okhttp3.Request.Builder()
-              .url(INNERTUBE_BASE_URL_YT + "player?prettyPrint=false")
-              .post(requestBody)
-              .header("Content-Type", "application/json")
-              .header("User-Agent", USER_AGENT_VISIONOS)
-              .header("X-YouTube-Client-Name", "101")
-              .header("X-YouTube-Client-Version", "0.1")
-              .header("X-Goog-Api-Format-Version", "1")
-              .build();
+          .url(INNERTUBE_BASE_URL_YT + "player?prettyPrint=false")
+          .post(requestBody)
+          .header("Content-Type", "application/json")
+          .header("User-Agent", USER_AGENT_VISIONOS)
+          .header("X-YouTube-Client-Name", "101")
+          .header("X-YouTube-Client-Version", "0.1")
+          .header("X-Goog-Api-Format-Version", "1")
+          .build();
 
       try (okhttp3.Response response = http.newCall(playerRequest).execute()) {
         if (response.isSuccessful() && response.body() != null) {
@@ -852,18 +864,6 @@ public class YtMusicService {
     return null;
   }
 
-  private static long parseDurationText(String text) {
-    try {
-      String[] parts = text.split(":");
-      if (parts.length == 2) {
-        return Long.parseLong(parts[0]) * 60 + Long.parseLong(parts[1]);
-      } else if (parts.length == 3) {
-        return Long.parseLong(parts[0]) * 3600 + Long.parseLong(parts[1]) * 60 + Long.parseLong(parts[2]);
-      }
-    } catch (Exception ignored) {}
-    return 0;
-  }
-
   public void fetchTrack(String videoId, TrackCallback callback) {
     executor.submit(() -> {
       try {
@@ -893,41 +893,87 @@ public class YtMusicService {
     StreamInfo info = StreamInfo.getInfo(NewPipe.getService(0), url);
 
     String thumb = info.getThumbnails().isEmpty() ? null
-            : info.getThumbnails().get(info.getThumbnails().size() - 1).getUrl();
+        : info.getThumbnails().get(info.getThumbnails().size() - 1).getUrl();
 
     return new YtTrack(videoId, info.getName(), cleanArtist(info.getUploaderName()),
-            null, thumb, info.getDuration(), url);
+        null, thumb, info.getDuration(), url);
   }
 
   // ── Shared player request executor ────────────────────────────────────────
 
   public void fetchRelatedTracks(String videoId, SearchCallback callback) {
     executor.submit(() -> {
+      // YT Music radio (same source OuterTune/InnerTune use for "start radio").
+      // NewPipe's StreamInfo no longer works here ("Could not get any stream"),
+      // so errors/empty results are reported and the caller picks a fallback.
       try {
-        StreamInfo info = StreamInfo.getInfo(
-                ServiceList.YouTube,
-                "https://www.youtube.com/watch?v=" + videoId
-        );
-
-        List<YtTrack> tracks = new ArrayList<>();
-        for (InfoItem item : info.getRelatedItems()) {
-          if (!(item instanceof StreamInfoItem si)) continue;
-          String thumb = si.getThumbnails().isEmpty() ? null
-                  : si.getThumbnails().get(si.getThumbnails().size() - 1).getUrl();
-          tracks.add(new YtTrack(
-                  extractVideoId(si.getUrl()),
-                  si.getName(),
-                  cleanArtist(si.getUploaderName()),
-                  null, thumb, si.getDuration(), si.getUrl()
-          ));
-        }
-        callback.onResults(tracks);
-
+        List<YtTrack> radio = fetchRadioTracks(videoId);
+        Log.d(TAG, "fetchRelatedTracks: radio returned " + radio.size() + " for " + videoId);
+        callback.onResults(radio);
       } catch (Exception e) {
-        Log.e(TAG, "fetchRelatedTracks failed for " + videoId, e);
+        Log.w(TAG, "fetchRelatedTracks: radio failed for " + videoId + ": " + e.getMessage());
         callback.onError(e);
       }
     });
+  }
+
+  /**
+   * Asks the YT Music {@code /next} endpoint for the automix/radio queue seeded
+   * from {@code videoId} (playlistId {@code RDAMVM<videoId>}). Blocking — call
+   * off the main thread. Returns an empty list if the response has no tracks.
+   */
+  private List<YtTrack> fetchRadioTracks(String videoId) throws Exception {
+    String vd = getOrFetchVisitorData();
+
+    org.json.JSONObject clientCtx = new org.json.JSONObject()
+        .put("clientName", "WEB_REMIX")
+        .put("clientVersion", "1.20250310.01.00")
+        .put("hl", "en")
+        .put("gl", "US");
+    if (vd != null) clientCtx.put("visitorData", vd);
+
+    org.json.JSONObject body = new org.json.JSONObject()
+        .put("videoId", videoId)
+        .put("playlistId", "RDAMVM" + videoId)
+        .put("params", "wAEB")
+        .put("isAudioOnly", true)
+        .put("tunerSettingValue", "AUTOMIX_SETTING_NORMAL")
+        .put("context", new org.json.JSONObject().put("client", clientCtx))
+        .put("contentCheckOk", true)
+        .put("racyCheckOk", true);
+
+    okhttp3.Request request = new okhttp3.Request.Builder()
+        .url(INNERTUBE_BASE_URL + "next?prettyPrint=false")
+        .post(okhttp3.RequestBody.create(
+            body.toString().getBytes(StandardCharsets.UTF_8),
+            okhttp3.MediaType.parse("application/json; charset=utf-8")))
+        .header("Content-Type", "application/json")
+        .header("User-Agent", USER_AGENT_WEB)
+        .header("X-YouTube-Client-Name", "67")
+        .header("X-YouTube-Client-Version", "1.20250310.01.00")
+        .header("X-Goog-Api-Format-Version", "1")
+        .header("X-Origin", "https://music.youtube.com")
+        .header("Referer", "https://music.youtube.com/")
+        .header("Origin", "https://music.youtube.com")
+        .header("X-Goog-Visitor-Id", vd != null ? vd : "")
+        .build();
+
+    try (okhttp3.Response response = http.newCall(request).execute()) {
+      if (!response.isSuccessful() || response.body() == null) {
+        String errBody = "";
+        try {
+          if (response.body() != null) {
+            errBody = response.body().string();
+            errBody = errBody.substring(0, Math.min(400, errBody.length())).replace('\n', ' ');
+          }
+        } catch (Exception ignored) {
+        }
+        Log.w(TAG, "radio /next HTTP " + response.code() + " body: " + errBody);
+        throw new IOException("radio /next returned HTTP " + response.code());
+      }
+      org.json.JSONObject json = new org.json.JSONObject(response.body().string());
+      return YtRelatedParser.parse(json, videoId);
+    }
   }
 
   public StreamData fetchBestAudioStream(String videoId) throws Exception {
@@ -963,35 +1009,35 @@ public class YtMusicService {
    */
   private StreamData tryIos(String videoId) throws Exception {
     org.json.JSONObject clientCtx = new org.json.JSONObject()
-            .put("clientName", "IOS")
-            .put("clientVersion", "20.10.4")
-            .put("osName", "iPhone")
-            .put("osVersion", "18.3.2.22D82")
-            .put("deviceMake", "Apple")
-            .put("deviceModel", "iPhone16,2")
-            .put("hl", "en")
-            .put("gl", "US");
+        .put("clientName", "IOS")
+        .put("clientVersion", "20.10.4")
+        .put("osName", "iPhone")
+        .put("osVersion", "18.3.2.22D82")
+        .put("deviceMake", "Apple")
+        .put("deviceModel", "iPhone16,2")
+        .put("hl", "en")
+        .put("gl", "US");
 
     org.json.JSONObject body = new org.json.JSONObject()
-            .put("videoId", videoId)
-            .put("context", new org.json.JSONObject().put("client", clientCtx))
-            .put("contentCheckOk", true)
-            .put("racyCheckOk", true);
+        .put("videoId", videoId)
+        .put("context", new org.json.JSONObject().put("client", clientCtx))
+        .put("contentCheckOk", true)
+        .put("racyCheckOk", true);
 
     okhttp3.RequestBody requestBody = okhttp3.RequestBody.create(
-            body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
-            okhttp3.MediaType.parse("application/json; charset=utf-8")
+        body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+        okhttp3.MediaType.parse("application/json; charset=utf-8")
     );
 
     okhttp3.Request request = new okhttp3.Request.Builder()
-            .url(INNERTUBE_BASE_URL_YT + "player?prettyPrint=false")
-            .post(requestBody)
-            .header("Content-Type", "application/json")
-            .header("User-Agent", USER_AGENT_IOS)
-            .header("X-YouTube-Client-Name", "5")
-            .header("X-YouTube-Client-Version", "20.10.4")
-            .header("X-Goog-Api-Format-Version", "1")
-            .build();
+        .url(INNERTUBE_BASE_URL_YT + "player?prettyPrint=false")
+        .post(requestBody)
+        .header("Content-Type", "application/json")
+        .header("User-Agent", USER_AGENT_IOS)
+        .header("X-YouTube-Client-Name", "5")
+        .header("X-YouTube-Client-Version", "20.10.4")
+        .header("X-Goog-Api-Format-Version", "1")
+        .build();
 
     // IOS returns plain url fields — needsDeobfuscation=false
     return executePlayerRequest(request, videoId, "IOS", false);
@@ -1010,36 +1056,36 @@ public class YtMusicService {
     String vd = getOrFetchVisitorData();
 
     org.json.JSONObject clientCtx = new org.json.JSONObject()
-            .put("clientName", "VISIONOS")
-            .put("clientVersion", "0.1")
-            .put("osName", "visionOS")
-            .put("osVersion", "1.3.21O771")
-            .put("deviceMake", "Apple")
-            .put("deviceModel", "RealityDevice14,1")
-            .put("hl", "en")
-            .put("gl", "US");
+        .put("clientName", "VISIONOS")
+        .put("clientVersion", "0.1")
+        .put("osName", "visionOS")
+        .put("osVersion", "1.3.21O771")
+        .put("deviceMake", "Apple")
+        .put("deviceModel", "RealityDevice14,1")
+        .put("hl", "en")
+        .put("gl", "US");
     if (vd != null) clientCtx.put("visitorData", vd);
 
     org.json.JSONObject body = new org.json.JSONObject()
-            .put("videoId", videoId)
-            .put("context", new org.json.JSONObject().put("client", clientCtx))
-            .put("contentCheckOk", true)
-            .put("racyCheckOk", true);
+        .put("videoId", videoId)
+        .put("context", new org.json.JSONObject().put("client", clientCtx))
+        .put("contentCheckOk", true)
+        .put("racyCheckOk", true);
 
     okhttp3.RequestBody requestBody = okhttp3.RequestBody.create(
-            body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
-            okhttp3.MediaType.parse("application/json; charset=utf-8")
+        body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+        okhttp3.MediaType.parse("application/json; charset=utf-8")
     );
 
     okhttp3.Request request = new okhttp3.Request.Builder()
-            .url(INNERTUBE_BASE_URL_YT + "player?prettyPrint=false")
-            .post(requestBody)
-            .header("Content-Type", "application/json")
-            .header("User-Agent", USER_AGENT_VISIONOS)
-            .header("X-YouTube-Client-Name", "101")
-            .header("X-YouTube-Client-Version", "0.1")
-            .header("X-Goog-Api-Format-Version", "1")
-            .build();
+        .url(INNERTUBE_BASE_URL_YT + "player?prettyPrint=false")
+        .post(requestBody)
+        .header("Content-Type", "application/json")
+        .header("User-Agent", USER_AGENT_VISIONOS)
+        .header("X-YouTube-Client-Name", "101")
+        .header("X-YouTube-Client-Version", "0.1")
+        .header("X-Goog-Api-Format-Version", "1")
+        .build();
 
     // VISIONOS returns plain url fields — needsDeobfuscation=false, same as IOS
     return executePlayerRequest(request, videoId, "VISIONOS", false);
@@ -1049,38 +1095,38 @@ public class YtMusicService {
     String vd = getOrFetchVisitorData();
 
     org.json.JSONObject clientCtx = new org.json.JSONObject()
-            .put("clientName", "ANDROID_VR")
-            .put("clientVersion", "1.61.48")
-            .put("deviceMake", "Oculus")
-            .put("deviceModel", "Quest 3")
-            .put("osName", "Android")
-            .put("osVersion", "12")
-            .put("androidSdkVersion", 31)
-            .put("hl", "en")
-            .put("gl", "US");
+        .put("clientName", "ANDROID_VR")
+        .put("clientVersion", "1.61.48")
+        .put("deviceMake", "Oculus")
+        .put("deviceModel", "Quest 3")
+        .put("osName", "Android")
+        .put("osVersion", "12")
+        .put("androidSdkVersion", 31)
+        .put("hl", "en")
+        .put("gl", "US");
 
     if (vd != null) clientCtx.put("visitorData", vd);
 
     org.json.JSONObject body = new org.json.JSONObject()
-            .put("videoId", videoId)
-            .put("context", new org.json.JSONObject().put("client", clientCtx))
-            .put("contentCheckOk", true)
-            .put("racyCheckOk", true);
+        .put("videoId", videoId)
+        .put("context", new org.json.JSONObject().put("client", clientCtx))
+        .put("contentCheckOk", true)
+        .put("racyCheckOk", true);
 
     okhttp3.RequestBody requestBody = okhttp3.RequestBody.create(
-            body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
-            okhttp3.MediaType.parse("application/json; charset=utf-8")
+        body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+        okhttp3.MediaType.parse("application/json; charset=utf-8")
     );
 
     okhttp3.Request request = new okhttp3.Request.Builder()
-            .url(INNERTUBE_BASE_URL_YT + "player?prettyPrint=false")
-            .post(requestBody)
-            .header("Content-Type", "application/json")
-            .header("User-Agent", USER_AGENT_ANDROID_VR)
-            .header("X-YouTube-Client-Name", "28")
-            .header("X-YouTube-Client-Version", "1.61.48")
-            .header("X-Goog-Api-Format-Version", "1")
-            .build();
+        .url(INNERTUBE_BASE_URL_YT + "player?prettyPrint=false")
+        .post(requestBody)
+        .header("Content-Type", "application/json")
+        .header("User-Agent", USER_AGENT_ANDROID_VR)
+        .header("X-YouTube-Client-Name", "28")
+        .header("X-YouTube-Client-Version", "1.61.48")
+        .header("X-Goog-Api-Format-Version", "1")
+        .build();
 
     return executePlayerRequest(request, videoId, "ANDROID_VR", false);
   }
@@ -1116,39 +1162,39 @@ public class YtMusicService {
 
     // 3. Build context
     org.json.JSONObject clientCtx = new org.json.JSONObject()
-            .put("clientName", "WEB_REMIX")
-            .put("clientVersion", "1.20250310.01.00")
-            .put("hl", "en")
-            .put("gl", "US");
+        .put("clientName", "WEB_REMIX")
+        .put("clientVersion", "1.20250310.01.00")
+        .put("hl", "en")
+        .put("gl", "US");
     if (vd != null) clientCtx.put("visitorData", vd);
 
     // 4. playbackContext carries the signatureTimestamp
     org.json.JSONObject playbackContext = new org.json.JSONObject()
-            .put("contentPlaybackContext", new org.json.JSONObject()
-                    .put("signatureTimestamp", signatureTimestamp));
+        .put("contentPlaybackContext", new org.json.JSONObject()
+            .put("signatureTimestamp", signatureTimestamp));
 
     org.json.JSONObject body = new org.json.JSONObject()
-            .put("videoId", videoId)
-            .put("context", new org.json.JSONObject().put("client", clientCtx))
-            .put("playbackContext", playbackContext);
+        .put("videoId", videoId)
+        .put("context", new org.json.JSONObject().put("client", clientCtx))
+        .put("playbackContext", playbackContext);
 
     okhttp3.RequestBody requestBody = okhttp3.RequestBody.create(
-            body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
-            okhttp3.MediaType.parse("application/json; charset=utf-8")
+        body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+        okhttp3.MediaType.parse("application/json; charset=utf-8")
     );
 
     okhttp3.Request request = new okhttp3.Request.Builder()
-            .url(INNERTUBE_BASE_URL + "player?prettyPrint=false")
-            .post(requestBody)
-            .header("Content-Type", "application/json")
-            .header("User-Agent", USER_AGENT_WEB)
-            .header("X-YouTube-Client-Name", "67")
-            .header("X-YouTube-Client-Version", "1.20250310.01.00")
-            .header("X-Goog-Api-Format-Version", "1")
-            .header("X-Origin", "https://music.youtube.com")
-            .header("Referer", "https://music.youtube.com/")
-            .header("Origin", "https://music.youtube.com")
-            .build();
+        .url(INNERTUBE_BASE_URL + "player?prettyPrint=false")
+        .post(requestBody)
+        .header("Content-Type", "application/json")
+        .header("User-Agent", USER_AGENT_WEB)
+        .header("X-YouTube-Client-Name", "67")
+        .header("X-YouTube-Client-Version", "1.20250310.01.00")
+        .header("X-Goog-Api-Format-Version", "1")
+        .header("X-Origin", "https://music.youtube.com")
+        .header("Referer", "https://music.youtube.com/")
+        .header("Origin", "https://music.youtube.com")
+        .build();
 
     // WEB_REMIX may return cipher-signed URLs — pass videoId for deobfuscation
     return executePlayerRequest(request, videoId, "WEB_REMIX", true);
@@ -1158,7 +1204,7 @@ public class YtMusicService {
     executor.submit(() -> {
       try {
         YoutubeService service = (YoutubeService)
-                NewPipe.getService(ServiceList.YouTube.getServiceId());
+            NewPipe.getService(ServiceList.YouTube.getServiceId());
 
         // YT Music albums are playlists. NewPipe's PlaylistExtractor handles them perfectly.
         PlaylistExtractor extractor = service.getPlaylistExtractor(browseId);
@@ -1169,10 +1215,10 @@ public class YtMusicService {
 
         for (StreamInfoItem si : page.getItems()) {
           String thumb = si.getThumbnails().isEmpty() ? null
-                  : si.getThumbnails().get(si.getThumbnails().size() - 1).getUrl();
+              : si.getThumbnails().get(si.getThumbnails().size() - 1).getUrl();
           String vid = extractVideoId(si.getUrl());
           tracks.add(new YtTrack(vid, si.getName(), cleanArtist(si.getUploaderName()),
-                  null, thumb, si.getDuration(), si.getUrl()));
+              null, thumb, si.getDuration(), si.getUrl()));
         }
 
         callback.onResults(tracks);
@@ -1196,7 +1242,7 @@ public class YtMusicService {
    */
   private StreamData executePlayerRequest(okhttp3.Request request, String videoId,
                                           String clientLabel, boolean needsDeobfuscation)
-          throws Exception {
+      throws Exception {
 
     try (okhttp3.Response response = http.newCall(request).execute()) {
       if (!response.isSuccessful() || response.body() == null) {
@@ -1213,7 +1259,7 @@ public class YtMusicService {
         if ("LOGIN_REQUIRED".equals(s) || "UNPLAYABLE".equals(s) || "ERROR".equals(s)) {
           String reason = status.optString("reason", "(no reason given)");
           Log.w(TAG, clientLabel + " got playabilityStatus=" + s
-                  + " reason=\"" + reason + "\" for " + videoId);
+              + " reason=\"" + reason + "\" for " + videoId);
           return null;
         }
       }
@@ -1246,8 +1292,8 @@ public class YtMusicService {
         String mimeType = fmt.optString("mimeType", "");
 
         boolean isAudio = !fmt.has("width")
-                && (mimeType.startsWith("audio/mp4") || mimeType.startsWith("audio/webm"))
-                && (fmt.has("url") || fmt.has("signatureCipher"));
+            && (mimeType.startsWith("audio/mp4") || mimeType.startsWith("audio/webm"))
+            && (fmt.has("url") || fmt.has("signatureCipher"));
 
         if (!isAudio) continue;
 
@@ -1349,13 +1395,13 @@ public class YtMusicService {
 
         if (needsSigDeobfuscation) {
           String deobfuscated = YoutubeJavaScriptPlayerManager
-                  .deobfuscateSignature(videoId, obfuscatedSig);
+              .deobfuscateSignature(videoId, obfuscatedSig);
           url = rawUrl + "&" + sigParam + "=" +
-                  java.net.URLEncoder.encode(deobfuscated, StandardCharsets.UTF_8);
+              java.net.URLEncoder.encode(deobfuscated, StandardCharsets.UTF_8);
         } else {
           // Shouldn\'t happen for IOS, but handle gracefully
           url = rawUrl + "&" + sigParam + "=" +
-                  java.net.URLEncoder.encode(obfuscatedSig, StandardCharsets.UTF_8);
+              java.net.URLEncoder.encode(obfuscatedSig, StandardCharsets.UTF_8);
         }
 
       } else {
@@ -1366,7 +1412,7 @@ public class YtMusicService {
         Log.d(TAG, "Pre-deobfuscation URL for " + videoId + ": " + url);
         String beforeN = extractNParam(url);
         url = YoutubeJavaScriptPlayerManager
-                .getUrlWithThrottlingParameterDeobfuscated(videoId, url);
+            .getUrlWithThrottlingParameterDeobfuscated(videoId, url);
         String afterN = extractNParam(url);
         Log.d(TAG, "Post-deobfuscation URL for " + videoId + ": " + url);
         if (beforeN == null) {
@@ -1378,7 +1424,7 @@ public class YtMusicService {
         }
       } catch (Exception e) {
         Log.w(TAG, "n-param deobfuscation failed for " + videoId
-                + " — discarding URL to avoid throttled 403");
+            + " — discarding URL to avoid throttled 403");
         return null; // Don't serve a URL that will 403 after 30s
       }
 
@@ -1415,11 +1461,11 @@ public class YtMusicService {
 
     try {
       okhttp3.Request request = new okhttp3.Request.Builder()
-              .url("https://music.youtube.com/sw.js_data")
-              .header("User-Agent", USER_AGENT_WEB)
-              .header("Referer", "https://music.youtube.com/")
-              .get()
-              .build();
+          .url("https://music.youtube.com/sw.js_data")
+          .header("User-Agent", USER_AGENT_WEB)
+          .header("Referer", "https://music.youtube.com/")
+          .get()
+          .build();
 
       try (okhttp3.Response response = http.newCall(request).execute()) {
         if (!response.isSuccessful() || response.body() == null) {
@@ -1585,20 +1631,20 @@ public class YtMusicService {
       if (!request.httpMethod().equals("GET") && !request.httpMethod().equals("HEAD")) {
         byte[] data = request.dataToSend();
         String bodyStr = data != null
-                ? new String(data, java.nio.charset.StandardCharsets.UTF_8) : "";
+            ? new String(data, java.nio.charset.StandardCharsets.UTF_8) : "";
         String contentType = "application/json";
         if (request.headers() != null && request.headers().containsKey("Content-Type")) {
           List<String> ct = request.headers().get("Content-Type");
           if (ct != null && !ct.isEmpty()) contentType = ct.get(0);
         }
         body = okhttp3.RequestBody.create(
-                bodyStr.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                okhttp3.MediaType.parse(contentType));
+            bodyStr.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+            okhttp3.MediaType.parse(contentType));
       }
 
       okhttp3.Request.Builder builder = new okhttp3.Request.Builder()
-              .url(request.url())
-              .method(request.httpMethod(), body);
+          .url(request.url())
+          .method(request.httpMethod(), body);
 
       if (request.headers() != null) {
         for (Map.Entry<String, List<String>> entry : request.headers().entrySet()) {
