@@ -17,6 +17,8 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
+import java.util.Map;
+
 import me.ash.resonance.R;
 
 public class ResonanceDialog {
@@ -28,7 +30,13 @@ public class ResonanceDialog {
     private String message;
     private View customView;
     private String[] items;
+
+    private String[] checkListItems;
+
+    private Map<String, Boolean> checkListMap;
     private DialogInterface.OnClickListener itemsListener;
+
+    private DialogInterface.OnClickListener checklistItemsListener;
     private String positiveText;
     private DialogInterface.OnClickListener positiveListener;
     private String negativeText;
@@ -60,6 +68,13 @@ public class ResonanceDialog {
     public Builder setItems(String[] items, DialogInterface.OnClickListener listener) {
       this.items = items;
       this.itemsListener = listener;
+      return this;
+    }
+
+    public Builder setCheckListItems(String[] items, Map<String, Boolean> checkListMap, DialogInterface.OnClickListener listener) {
+      this.checkListItems = items;
+      this.checklistItemsListener = listener;
+      this.checkListMap = checkListMap;
       return this;
     }
 
@@ -129,7 +144,36 @@ public class ResonanceDialog {
         listView.setOnItemClickListener((parent, view, position, id) -> {
           if (itemsListener != null)
             itemsListener.onClick(dialog, position);
-          dialog.dismiss();
+        });
+      }
+
+      ListView checkListView = root.findViewById(R.id.dialogCheckListView);
+
+      if (checkListItems != null) {
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                ctx,
+                R.layout.item_check_dialog_list,
+                R.id.dialogCheckListItem,
+                checkListItems
+        );
+
+        checkListView.setAdapter(adapter);
+        checkListView.setChoiceMode(ListView.CHOICE_MODE_MULTIPLE);
+        checkListView.setVisibility(View.VISIBLE);
+
+        checkListView.setOnItemClickListener((parent, view, position, id) -> {
+
+          boolean checked = checkListView.isItemChecked(position);
+
+          if (checkListMap != null) {
+            String key = checkListMap.keySet().toArray(String[]::new)[position];
+            checkListMap.put(key, checked);
+          }
+
+          if (checklistItemsListener != null) {
+            checklistItemsListener.onClick(dialog, position);
+          }
         });
       }
 

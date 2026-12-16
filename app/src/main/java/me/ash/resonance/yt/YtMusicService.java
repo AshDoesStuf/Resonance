@@ -255,6 +255,30 @@ public class YtMusicService {
     return playerCache;
   }
 
+  @OptIn(markerClass = UnstableApi.class)
+  public static void clearPlayerCache(Context context) {
+    if (playerCache != null) {
+      try {
+        playerCache.release();
+      } catch (Exception ignored) {
+      }
+      playerCache = null;
+    }
+    File cacheDir = new File(context.getCacheDir(), "exoplayer");
+    if (cacheDir.exists()) {
+      deleteRecursive(cacheDir);
+    }
+  }
+
+  private static void deleteRecursive(File fileOrDirectory) {
+    if (fileOrDirectory.isDirectory()) {
+      for (File child : fileOrDirectory.listFiles()) {
+        deleteRecursive(child);
+      }
+    }
+    fileOrDirectory.delete();
+  }
+
   private synchronized void rebuildHttpClient(Context context, @Nullable Network vpn) {
     OkHttpClient.Builder b = new OkHttpClient.Builder()
             .connectTimeout(15, SECONDS)
@@ -581,31 +605,276 @@ public class YtMusicService {
   // ── WEB_REMIX client ──────────────────────────────────────────────────────
 
   /**
-   * Fetches metadata for a single video ID via NewPipe.
-   * Used by OuterTuneImporter to enrich exported files.
-   *
-   * <p>Private/age-restricted videos will fail here with an exception from
-   * NewPipe — the caller (OuterTuneImporter) already handles this gracefully
-   * via {@code song.metadataError}.
+   * Fetches track metadata directly from YouTube Music Innertube API (/next and /player).
+   * Unlike standard web scraping via NewPipe's StreamInfo:
+   * 1. It extracts album metadata (albumName) from YT Music's byline runs.
+   * 2. It avoids 403 / age-restriction / private errors by sending Innertube client context
+   *    (WEB_REMIX / VISIONOS) with contentCheckOk and racyCheckOk.
    */
+  public YtTrack fetchTrackFromInnertube(String videoId) {
+    try {
+      String vd = getOrFetchVisitorData();
+
+      org.json.JSONObject clientCtx = new org.json.JSONObject()
+              .put("clientName", "WEB_REMIX")
+              .put("clientVersion", "1.20250310.01.00")
+              .put("hl", "en")
+              .put("gl", "US");
+      if (vd != null) clientCtx.put("visitorData", vd);
+
+      org.json.JSONObject body = new org.json.JSONObject()
+              .put("videoId", videoId)
+              .put("context", new org.json.JSONObject().put("client", clientCtx))
+              .put("contentCheckOk", true)
+              .put("racyCheckOk", true);
+
+      okhttp3.RequestBody requestBody = okhttp3.RequestBody.create(
+              body.toString().getBytes(StandardCharsets.UTF_8),
+              okhttp3.MediaType.parse("application/json; charset=utf-8")
+      );
+
+      // Step 1: Query /next endpoint for full YT Music metadata (including Album)
+      okhttp3.Request nextRequest = new okhttp3.Request.Builder()
+              .url(INNERTUBE_BASE_URL + "next?prettyPrint=false")
+              .post(requestBody)
+              .header("Content-Type", "application/json")
+              .header("User-Agent", USER_AGENT_WEB)
+              .header("X-YouTube-Client-Name", "67")
+              .header("X-YouTube-Client-Version", "1.20250310.01.00")
+              .header("X-Goog-Api-Format-Version", "1")
+              .header("X-Origin", "https://music.youtube.com")
+              .header("Referer", "https://music.youtube.com/")
+              .header("Origin", "https://music.youtube.com")
+              .build();
+
+      try (okhttp3.Response response = http.newCall(nextRequest).execute()) {
+        if (response.isSuccessful() && response.body() != null) {
+          org.json.JSONObject json = new org.json.JSONObject(response.body().string());
+          YtTrack track = parseNextResponse(videoId, json);
+          if (track != null) {
+            return track;
+          }
+        }
+      }
+
+      // Step 2: Fallback to /player endpoint if /next did not yield a track
+      okhttp3.Request playerRequest = new okhttp3.Request.Builder()
+              .url(INNERTUBE_BASE_URL_YT + "player?prettyPrint=false")
+              .post(requestBody)
+              .header("Content-Type", "application/json")
+              .header("User-Agent", USER_AGENT_VISIONOS)
+              .header("X-YouTube-Client-Name", "101")
+              .header("X-YouTube-Client-Version", "0.1")
+              .header("X-Goog-Api-Format-Version", "1")
+              .build();
+
+      try (okhttp3.Response response = http.newCall(playerRequest).execute()) {
+        if (response.isSuccessful() && response.body() != null) {
+          org.json.JSONObject json = new org.json.JSONObject(response.body().string());
+          YtTrack track = parsePlayerResponse(videoId, json);
+          if (track != null) {
+            return track;
+          }
+        }
+      }
+    } catch (Exception e) {
+      Log.w(TAG, "fetchTrackFromInnertube failed for " + videoId + ": " + e.getMessage());
+    }
+    return null;
+  }
+
+  private YtTrack parseNextResponse(String videoId, org.json.JSONObject json) {
+    try {
+      org.json.JSONObject contents = json.optJSONObject("contents");
+      if (contents == null) return null;
+
+      org.json.JSONObject singleColumn = contents.optJSONObject("singleColumnMusicWatchNextResultsRenderer");
+      if (singleColumn == null) return null;
+
+      org.json.JSONObject tabbed = singleColumn.optJSONObject("tabbedRenderer");
+      if (tabbed == null) return null;
+
+      org.json.JSONObject watchNextTabbed = tabbed.optJSONObject("watchNextTabbedResultsRenderer");
+      if (watchNextTabbed == null) return null;
+
+      org.json.JSONArray tabs = watchNextTabbed.optJSONArray("tabs");
+      if (tabs == null || tabs.length() == 0) return null;
+
+      org.json.JSONObject tab0 = tabs.optJSONObject(0);
+      if (tab0 == null) return null;
+
+      org.json.JSONObject tabRenderer = tab0.optJSONObject("tabRenderer");
+      if (tabRenderer == null) return null;
+
+      org.json.JSONObject tabContent = tabRenderer.optJSONObject("content");
+      if (tabContent == null) return null;
+
+      org.json.JSONObject musicQueue = tabContent.optJSONObject("musicQueueRenderer");
+      if (musicQueue == null) return null;
+
+      org.json.JSONObject queueContent = musicQueue.optJSONObject("content");
+      if (queueContent == null) return null;
+
+      org.json.JSONObject playlistPanel = queueContent.optJSONObject("playlistPanelRenderer");
+      if (playlistPanel == null) return null;
+
+      org.json.JSONArray items = playlistPanel.optJSONArray("contents");
+      if (items == null || items.length() == 0) return null;
+
+      org.json.JSONObject item0 = items.optJSONObject(0);
+      if (item0 == null) return null;
+
+      org.json.JSONObject videoRenderer = item0.optJSONObject("playlistPanelVideoRenderer");
+      if (videoRenderer == null) return null;
+
+      // Title
+      String title = null;
+      org.json.JSONObject titleObj = videoRenderer.optJSONObject("title");
+      if (titleObj != null) {
+        org.json.JSONArray titleRuns = titleObj.optJSONArray("runs");
+        if (titleRuns != null && titleRuns.length() > 0) {
+          title = titleRuns.getJSONObject(0).optString("text", null);
+        }
+      }
+
+      if (title == null || title.isEmpty()) return null;
+
+      // Artist & Album from longBylineText or shortBylineText runs
+      String artist = null;
+      String album = null;
+
+      org.json.JSONObject bylineObj = videoRenderer.optJSONObject("longBylineText");
+      if (bylineObj == null) {
+        bylineObj = videoRenderer.optJSONObject("shortBylineText");
+      }
+
+      if (bylineObj != null) {
+        org.json.JSONArray runs = bylineObj.optJSONArray("runs");
+        if (runs != null) {
+          for (int i = 0; i < runs.length(); i++) {
+            org.json.JSONObject run = runs.getJSONObject(i);
+            String text = run.optString("text", "").trim();
+            if (text.isEmpty() || text.equals("•")) continue;
+
+            org.json.JSONObject nav = run.optJSONObject("navigationEndpoint");
+            if (nav != null) {
+              org.json.JSONObject browse = nav.optJSONObject("browseEndpoint");
+              if (browse != null) {
+                String browseId = browse.optString("browseId", "");
+                String pageType = "";
+                org.json.JSONObject configs = browse.optJSONObject("browseEndpointContextSupportedConfigs");
+                if (configs != null) {
+                  org.json.JSONObject musicConfig = configs.optJSONObject("browseEndpointContextMusicConfig");
+                  if (musicConfig != null) {
+                    pageType = musicConfig.optString("pageType", "");
+                  }
+                }
+
+                if ("MUSIC_PAGE_TYPE_ALBUM".equals(pageType) || browseId.startsWith("MPREb") || browseId.startsWith("OLAK5uy")) {
+                  album = text;
+                  continue;
+                } else if ("MUSIC_PAGE_TYPE_ARTIST".equals(pageType) || "MUSIC_PAGE_TYPE_USER_CHANNEL".equals(pageType) || "MUSIC_PAGE_TYPE_MUSIC_TOPIC_ARTIST".equals(pageType) || browseId.startsWith("UC") || browseId.startsWith("FLa")) {
+                  if (artist == null) artist = text;
+                  continue;
+                }
+              }
+            }
+
+            // Heuristic index fallbacks if navigationEndpoint metadata is absent:
+            if (artist == null && i == 0) {
+              artist = text;
+            } else if (album == null && i >= 2 && !text.matches("^\\d{4}$") && !text.contains("views") && !text.contains("plays")) {
+              album = text;
+            }
+          }
+        }
+      }
+
+      // Duration
+      long duration = 0;
+      String lengthText = null;
+      org.json.JSONObject lengthObj = videoRenderer.optJSONObject("lengthText");
+      if (lengthObj != null) {
+        org.json.JSONArray runs = lengthObj.optJSONArray("runs");
+        if (runs != null && runs.length() > 0) {
+          lengthText = runs.getJSONObject(0).optString("text", null);
+        }
+      } else {
+        lengthText = videoRenderer.optString("lengthText", null);
+      }
+      if (lengthText != null && !lengthText.isEmpty() && !lengthText.startsWith("{")) {
+        duration = parseDurationText(lengthText);
+      }
+
+      // Thumbnail
+      String thumb = null;
+      org.json.JSONObject thumbObj = videoRenderer.optJSONObject("thumbnail");
+      if (thumbObj != null) {
+        org.json.JSONArray thumbs = thumbObj.optJSONArray("thumbnails");
+        if (thumbs != null && thumbs.length() > 0) {
+          thumb = thumbs.getJSONObject(thumbs.length() - 1).optString("url", null);
+        }
+      }
+
+      String watchUrl = "https://www.youtube.com/watch?v=" + videoId;
+      return new YtTrack(videoId, title, cleanArtist(artist != null ? artist : ""), album, thumb, duration, watchUrl);
+    } catch (Exception e) {
+      Log.w(TAG, "parseNextResponse failed for " + videoId + ": " + e.getMessage());
+    }
+    return null;
+  }
+
+  private YtTrack parsePlayerResponse(String videoId, org.json.JSONObject json) {
+    try {
+      org.json.JSONObject videoDetails = json.optJSONObject("videoDetails");
+      if (videoDetails == null) return null;
+
+      String title = videoDetails.optString("title", null);
+      if (title == null || title.isEmpty()) return null;
+
+      String author = videoDetails.optString("author", "");
+      long duration = videoDetails.optLong("lengthSeconds", 0);
+
+      String thumb = null;
+      org.json.JSONObject thumbObj = videoDetails.optJSONObject("thumbnail");
+      if (thumbObj != null) {
+        org.json.JSONArray thumbs = thumbObj.optJSONArray("thumbnails");
+        if (thumbs != null && thumbs.length() > 0) {
+          thumb = thumbs.getJSONObject(thumbs.length() - 1).optString("url", null);
+        }
+      }
+
+      String watchUrl = "https://www.youtube.com/watch?v=" + videoId;
+      return new YtTrack(videoId, title, cleanArtist(author), null, thumb, duration, watchUrl);
+    } catch (Exception e) {
+      Log.w(TAG, "parsePlayerResponse failed for " + videoId + ": " + e.getMessage());
+    }
+    return null;
+  }
+
+  private static long parseDurationText(String text) {
+    try {
+      String[] parts = text.split(":");
+      if (parts.length == 2) {
+        return Long.parseLong(parts[0]) * 60 + Long.parseLong(parts[1]);
+      } else if (parts.length == 3) {
+        return Long.parseLong(parts[0]) * 3600 + Long.parseLong(parts[1]) * 60 + Long.parseLong(parts[2]);
+      }
+    } catch (Exception ignored) {}
+    return 0;
+  }
+
   public void fetchTrack(String videoId, TrackCallback callback) {
     executor.submit(() -> {
       try {
-        String url = "https://www.youtube.com/watch?v=" + videoId;
-        StreamInfo info = StreamInfo.getInfo(NewPipe.getService(0), url);
-
-        String thumb = info.getThumbnails().isEmpty() ? null
-                : info.getThumbnails().get(info.getThumbnails().size() - 1).getUrl();
-
-        String artist = cleanArtist(info.getUploaderName());
-
-        YtTrack track = new YtTrack(videoId, info.getName(), artist,
-                null, thumb, info.getDuration(), url);
-        callback.onTrack(track);
-
+        YtTrack track = fetchTrackBlocking(videoId);
+        if (track != null) {
+          callback.onTrack(track);
+        } else {
+          callback.onError(new IOException("No track metadata found for " + videoId));
+        }
       } catch (Exception e) {
-        // Likely private/age-restricted — OuterTuneImporter logs and skips
-        Log.w(TAG, "fetchTrack failed for " + videoId + " (private/restricted?): " + e.getMessage());
+        Log.w(TAG, "fetchTrack failed for " + videoId + ": " + e.getMessage());
         callback.onError(e);
       }
     });
@@ -615,6 +884,11 @@ public class YtMusicService {
    * Blocking variant — call from your own thread pool to avoid double-dispatch.
    */
   public YtTrack fetchTrackBlocking(String videoId) throws Exception {
+    YtTrack innertubeTrack = fetchTrackFromInnertube(videoId);
+    if (innertubeTrack != null) {
+      return innertubeTrack;
+    }
+
     String url = "https://www.youtube.com/watch?v=" + videoId;
     StreamInfo info = StreamInfo.getInfo(NewPipe.getService(0), url);
 

@@ -72,6 +72,7 @@ dependencies {
 
     implementation libs.java.websocket
     implementation libs.play.services.nearby
+    implementation libs.security.crypto
 
     testImplementation libs.junit
     androidTestImplementation libs.espresso.core

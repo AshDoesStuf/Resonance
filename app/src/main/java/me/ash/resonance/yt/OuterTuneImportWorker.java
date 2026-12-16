@@ -62,13 +62,20 @@ public class OuterTuneImportWorker extends Worker {
         return Result.success();
       }
 
-      Set<String> existing = new HashSet<>(dao.findExistingVideoIds(allIds));
       List<OuterTuneImporter.ImportedSong> toFetch = new ArrayList<>();
       for (OuterTuneImporter.ImportedSong s : candidates) {
-        if (!existing.contains(s.videoId)) toFetch.add(s);
+        ImportedSongEntity existing = dao.getByVideoId(s.videoId);
+        if (existing == null || 
+            existing.title == null || 
+            existing.title.isEmpty() || 
+            existing.title.equalsIgnoreCase("Unknown") ||
+            existing.title.equalsIgnoreCase("Unknown Title")) {
+          toFetch.add(s);
+        }
       }
 
       if (toFetch.isEmpty()) {
+        MusicLoader.invalidate(); // Still invalidate just in case
         return Result.success();
       }
 

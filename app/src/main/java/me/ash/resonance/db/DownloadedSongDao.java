@@ -18,6 +18,9 @@ public interface DownloadedSongDao {
   @Query("SELECT * FROM downloaded_songs WHERE videoId = :videoId LIMIT 1")
   DownloadedSongEntity getByVideoId(String videoId);
 
+  @Query("SELECT * FROM downloaded_songs WHERE mediaStoreId = :id LIMIT 1")
+  DownloadedSongEntity getByMediaStoreId(long id);
+
   @Query("SELECT mediaStoreId FROM downloaded_songs WHERE videoId = :videoId LIMIT 1")
   long getMediaStoreIdForVideo(String videoId);
 

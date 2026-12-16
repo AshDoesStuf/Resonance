@@ -29,6 +29,7 @@ play-services-nearby = "19.3.0"
 media3DatasourceOkhttp = "1.10.1"
 palette = "1.0.0"
 workRuntime = "2.11.2"
+securityCrypto = "1.1.0"
 
 [libraries]
 work-runtime = { module = "androidx.work:work-runtime", version.ref = "workRuntime" }
@@ -65,6 +66,7 @@ play-services-nearby = { group = "com.google.android.gms", name = "play-services
 java-websocket = { module = "org.java-websocket:Java-WebSocket", version.ref = "java-websocket" }
 media3-datasource-okhttp = { group = "androidx.media3", name = "media3-datasource-okhttp", version.ref = "media3DatasourceOkhttp" }
 palette = { module = "androidx.palette:palette", version.ref = "palette" }
+security-crypto = { module = "androidx.security:security-crypto", version.ref = "securityCrypto" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

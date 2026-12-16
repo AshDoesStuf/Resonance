@@ -6,35 +6,34 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.OptIn;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.media3.session.MediaController;
-import androidx.lifecycle.Observer;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.lifecycle.LiveData;
 import androidx.work.Data;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
 
-import java.util.List;
-
-import me.ash.resonance.MusicLoader;
 import me.ash.resonance.MiniPlayerManager;
 import me.ash.resonance.R;
 import me.ash.resonance.remote.RemoteControlService;
 import me.ash.resonance.ui.PlayerPosition;
 import me.ash.resonance.util.MiniPlayerPositionManager;
-import me.ash.resonance.util.PlaybackSettingsManager;
 import me.ash.resonance.util.NetworkUtils;
+import me.ash.resonance.util.PlaybackSettingsManager;
 import me.ash.resonance.yt.OuterTuneImportWorker;
-import me.ash.resonance.yt.OuterTuneImporter;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -59,6 +58,13 @@ public class SettingsActivity extends AppCompatActivity {
   private SeekBar sbCrossfade;
   private TextView tvCrossfadeHint;
 
+  private EditText etServerUrl, etServerUsername, etServerPassword;
+  private View btnServerConnect, btnServerSync;
+  private TextView tvServerStatus;
+
+  private ActivityResultLauncher<Intent> exportPlaylistsLauncher;
+  private ActivityResultLauncher<Intent> importPlaylistsLauncher;
+
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -67,6 +73,13 @@ public class SettingsActivity extends AppCompatActivity {
     // Back button
     ImageButton btnBack = findViewById(R.id.btnSettingsBack);
     btnBack.setOnClickListener(v -> finish());
+
+    etServerUrl = findViewById(R.id.etServerUrl);
+    etServerUsername = findViewById(R.id.etServerUsername);
+    etServerPassword = findViewById(R.id.etServerPassword);
+    btnServerConnect = findViewById(R.id.btnServerConnect);
+    btnServerSync = findViewById(R.id.btnServerSync);
+    tvServerStatus = findViewById(R.id.tvServerStatus);
 
     miniPlayerManager = new MiniPlayerManager(this);
     ((me.ash.resonance.ResonanceApp) getApplication()).getSharedController(ctrl -> {
@@ -78,6 +91,464 @@ public class SettingsActivity extends AppCompatActivity {
     bindPositionCard();
     bindRemoteControlCard();
     bindPlaybackCard();
+    bindServerCard();
+    bindStorageCard();
+    bindBackupCard();
+  }
+
+  private void bindBackupCard() {
+    exportPlaylistsLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+              if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                android.net.Uri uri = result.getData().getData();
+                if (uri != null) {
+                  doExportPlaylists(uri);
+                }
+              }
+            }
+    );
+
+    importPlaylistsLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+              if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                android.net.Uri uri = result.getData().getData();
+                if (uri != null) {
+                  doImportPlaylists(uri);
+                }
+              }
+            }
+    );
+
+    findViewById(R.id.btnExportPlaylists).setOnClickListener(v -> {
+      Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+      intent.addCategory(Intent.CATEGORY_OPENABLE);
+      intent.setType("application/json");
+      intent.putExtra(Intent.EXTRA_TITLE, "resonance_playlists_backup.json");
+      exportPlaylistsLauncher.launch(intent);
+    });
+
+    findViewById(R.id.btnImportPlaylists).setOnClickListener(v -> {
+      Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+      intent.addCategory(Intent.CATEGORY_OPENABLE);
+      intent.setType("application/json");
+      importPlaylistsLauncher.launch(intent);
+    });
+
+    findViewById(R.id.btnForceSyncPlaylists).setOnClickListener(v -> {
+      me.ash.resonance.playlist.PlaylistSyncWorker.forceSync(this);
+      android.widget.Toast.makeText(this, "Force syncing playlists...", android.widget.Toast.LENGTH_SHORT).show();
+    });
+  }
+
+  private void doExportPlaylists(android.net.Uri uri) {
+    new Thread(() -> {
+      try {
+        me.ash.resonance.playlist.PlaylistManager pm = me.ash.resonance.playlist.PlaylistManager.get(this);
+        org.json.JSONObject backup = new org.json.JSONObject();
+        backup.put("version", 1);
+        
+        org.json.JSONObject playlists = new org.json.JSONObject();
+        for (java.util.Map.Entry<String, java.util.List<String>> e : pm.getAllPlaylists().entrySet()) {
+            playlists.put(e.getKey(), new org.json.JSONArray(e.getValue()));
+        }
+        backup.put("playlists", playlists);
+        backup.put("favourites", new org.json.JSONArray(pm.getFavouriteIds()));
+
+        try (android.os.ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(uri, "w");
+             java.io.FileOutputStream fos = new java.io.FileOutputStream(pfd.getFileDescriptor())) {
+          fos.write(backup.toString(2).getBytes());
+          runOnUiThread(() -> android.widget.Toast.makeText(this, "Playlists exported", android.widget.Toast.LENGTH_SHORT).show());
+        }
+      } catch (Exception e) {
+        runOnUiThread(() -> android.widget.Toast.makeText(this, "Export failed: " + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show());
+      }
+    }).start();
+  }
+
+  private void doImportPlaylists(android.net.Uri uri) {
+    new Thread(() -> {
+      try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
+        if (is == null) return;
+        java.util.Scanner s = new java.util.Scanner(is).useDelimiter("\\A");
+        String json = s.hasNext() ? s.next() : "";
+        org.json.JSONObject backup = new org.json.JSONObject(json);
+        
+        me.ash.resonance.playlist.PlaylistManager pm = me.ash.resonance.playlist.PlaylistManager.get(this);
+        
+        if (backup.has("playlists")) {
+            org.json.JSONObject playlists = backup.getJSONObject("playlists");
+            java.util.Iterator<String> keys = playlists.keys();
+            while (keys.hasNext()) {
+                String name = keys.next();
+                org.json.JSONArray arr = playlists.getJSONArray(name);
+                java.util.List<String> ids = new java.util.ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) ids.add(arr.getString(i));
+                
+                // Merge or replace? Let's append to existing or create new
+                for (String id : ids) pm.addToPlaylist(name, id);
+            }
+        }
+        
+        if (backup.has("favourites")) {
+            org.json.JSONArray favs = backup.getJSONArray("favourites");
+            for (int i = 0; i < favs.length(); i++) {
+                String id = favs.getString(i);
+                if (!pm.isFavourite(id)) pm.toggleFavourite(id);
+            }
+        }
+
+        runOnUiThread(() -> {
+            android.widget.Toast.makeText(this, "Playlists imported and merged", android.widget.Toast.LENGTH_SHORT).show();
+            me.ash.resonance.MusicLoader.invalidate();
+            android.content.Intent intent = new android.content.Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
+            androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
+        });
+      } catch (Exception e) {
+        runOnUiThread(() -> android.widget.Toast.makeText(this, "Import failed: " + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show());
+      }
+    }).start();
+  }
+
+  private void updateCacheSize() {
+    TextView tvArtworkCacheStatus = findViewById(R.id.tvArtworkCacheStatus);
+    TextView tvStreamCacheStatus = findViewById(R.id.tvStreamCacheStatus);
+    TextView tvAllCacheStatus = findViewById(R.id.tvAllCacheStatus);
+    new Thread(() -> {
+      long glideSize = 0;
+      java.io.File glideCacheDir = new java.io.File(getCacheDir(), "image_manager_disk_cache");
+      if (glideCacheDir.exists()) {
+        glideSize = getDirSize(glideCacheDir);
+      }
+
+      long exoSize = 0;
+      java.io.File exoCacheDir = new java.io.File(getCacheDir(), "exoplayer");
+      if (exoCacheDir.exists()) {
+        exoSize = getDirSize(exoCacheDir);
+      }
+
+      long dbSize = 0;
+      java.io.File dbFile = getDatabasePath("resonance.db");
+      if (dbFile.exists()) {
+        dbSize = dbFile.length();
+        java.io.File walFile = new java.io.File(dbFile.getPath() + "-wal");
+        if (walFile.exists()) dbSize += walFile.length();
+        java.io.File shmFile = new java.io.File(dbFile.getPath() + "-shm");
+        if (shmFile.exists()) dbSize += shmFile.length();
+      }
+
+      final String glideSizeStr = android.text.format.Formatter.formatFileSize(this, glideSize);
+      final String exoSizeStr = android.text.format.Formatter.formatFileSize(this, exoSize);
+      final String totalSizeStr = android.text.format.Formatter.formatFileSize(this, glideSize + exoSize + dbSize);
+
+      runOnUiThread(() -> {
+        tvArtworkCacheStatus.setText("Clear cached album art imagery (" + glideSizeStr + ")");
+        tvStreamCacheStatus.setText("Clear cached audio streams (" + exoSizeStr + ")");
+        tvAllCacheStatus.setText("Clear all cache and databases (" + totalSizeStr + ")");
+      });
+    }).start();
+  }
+
+  private long getDirSize(java.io.File dir) {
+    long size = 0;
+    java.io.File[] files = dir.listFiles();
+    if (files != null) {
+      for (java.io.File f : files) {
+        if (f.isDirectory()) size += getDirSize(f);
+        else size += f.length();
+      }
+    }
+    return size;
+  }
+
+  @OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
+  private void bindStorageCard() {
+    TextView btnClearArtworkCache = findViewById(R.id.btnClearArtworkCache);
+    TextView btnClearServerSongs = findViewById(R.id.btnClearServerSongs);
+    TextView btnClearStreamCache = findViewById(R.id.btnClearStreamCache);
+    TextView btnClearAllCache = findViewById(R.id.btnClearAllCache);
+
+    updateCacheSize();
+
+    btnClearArtworkCache.setOnClickListener(v -> {
+      com.bumptech.glide.Glide.get(this).clearMemory();
+      me.ash.resonance.util.ArtworkCache.getInstance().setArtwork(null, null);
+      new Thread(() -> {
+        com.bumptech.glide.Glide.get(this).clearDiskCache();
+        runOnUiThread(() -> {
+          android.widget.Toast.makeText(this, "Artwork cache cleared", android.widget.Toast.LENGTH_SHORT).show();
+          updateCacheSize();
+        });
+      }).start();
+    });
+
+    btnClearStreamCache.setOnClickListener(v -> {
+      new Thread(() -> {
+        me.ash.resonance.yt.YtMusicService.clearPlayerCache(this);
+        runOnUiThread(() -> {
+          android.widget.Toast.makeText(this, "Stream cache cleared", android.widget.Toast.LENGTH_SHORT).show();
+          updateCacheSize();
+        });
+      }).start();
+    });
+
+    btnClearServerSongs.setOnClickListener(v -> {
+      new Thread(() -> {
+        me.ash.resonance.db.AppDatabase.get(this).serverSongDao().deleteAll();
+        runOnUiThread(() -> {
+          android.widget.Toast.makeText(this, "Server songs cleared", android.widget.Toast.LENGTH_SHORT).show();
+          updateCacheSize();
+          me.ash.resonance.MusicLoader.invalidate();
+          android.content.Intent intent = new android.content.Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
+          androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
+        });
+      }).start();
+    });
+
+    btnClearAllCache.setOnClickListener(v -> {
+      com.bumptech.glide.Glide.get(this).clearMemory();
+      me.ash.resonance.util.ArtworkCache.getInstance().setArtwork(null, null);
+      new Thread(() -> {
+        com.bumptech.glide.Glide.get(this).clearDiskCache();
+        me.ash.resonance.yt.YtMusicService.clearPlayerCache(this);
+        me.ash.resonance.db.AppDatabase.get(this).serverSongDao().deleteAll();
+        me.ash.resonance.db.AppDatabase.get(this).remoteSongDao().deleteAll();
+        me.ash.resonance.db.AppDatabase.get(this).songMetadataDao().deleteAll();
+        me.ash.resonance.db.AppDatabase.get(this).localFileHashDao().deleteAll();
+        runOnUiThread(() -> {
+          android.widget.Toast.makeText(this, "All caches and metadata cleared", android.widget.Toast.LENGTH_SHORT).show();
+          updateCacheSize();
+          me.ash.resonance.MusicLoader.invalidate();
+          android.content.Intent intent = new android.content.Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
+          androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
+        });
+      }).start();
+    });
+
+    TextView btnRepairMetadata = findViewById(R.id.btnRepairMetadata);
+    btnRepairMetadata.setOnClickListener(v -> {
+      android.widget.Toast.makeText(this, "Starting deep library repair...", android.widget.Toast.LENGTH_SHORT).show();
+      new Thread(() -> {
+        me.ash.resonance.db.AppDatabase db = me.ash.resonance.db.AppDatabase.get(this);
+        
+        // 1. Gather all videoIds that need checking/repair
+        java.util.Set<String> allVids = new java.util.HashSet<>();
+        
+        // From database tables
+        for (me.ash.resonance.db.RemoteSongEntity s : db.remoteSongDao().getAll()) allVids.add(s.videoId);
+        for (me.ash.resonance.db.DownloadedSongEntity s : db.downloadedSongDao().getAll()) allVids.add(s.videoId);
+        for (me.ash.resonance.db.ImportedSongEntity s : db.importedSongDao().getAll()) allVids.add(s.videoId);
+        
+        // From Playlists
+        try {
+            me.ash.resonance.playlist.PlaylistManager pm = me.ash.resonance.playlist.PlaylistManager.get(this);
+            allVids.addAll(pm.getFavouriteIds());
+            for (java.util.List<String> pids : pm.getAllPlaylists().values()) allVids.addAll(pids);
+        } catch (Exception ignored) {}
+        
+        // From Disk (OuterTune candidates)
+        try {
+            for (me.ash.resonance.yt.OuterTuneImporter.ImportedSong s : me.ash.resonance.yt.OuterTuneImporter.findCandidates(this)) {
+                allVids.add(s.videoId);
+            }
+        } catch (Exception ignored) {}
+
+        // Filter out non-videoId IDs (local MediaStore integers)
+        allVids.removeIf(id -> id == null || id.isEmpty() || id.matches("\\d+"));
+
+        // 2. Load caches
+        me.ash.resonance.playback.PlaybackSessionStore sessionStore = new me.ash.resonance.playback.PlaybackSessionStore();
+        me.ash.resonance.playback.PlaybackSessionStore.Session session = sessionStore.load(this);
+        java.util.Map<String, androidx.media3.common.MediaItem> sessionCache = new java.util.HashMap<>();
+        if (session != null && session.items() != null) {
+            for (androidx.media3.common.MediaItem item : session.items()) {
+                if (item.mediaId != null) sessionCache.put(item.mediaId, item);
+            }
+        }
+
+        // 3. Perform Repair
+        int repairedCount = 0;
+        for (String vid : allVids) {
+            // Check if we already have GOOD metadata in ANY table
+            me.ash.resonance.db.RemoteSongEntity r = db.remoteSongDao().getByVideoId(vid);
+            me.ash.resonance.db.DownloadedSongEntity d = db.downloadedSongDao().getByVideoId(vid);
+            me.ash.resonance.db.ImportedSongEntity i = db.importedSongDao().getByVideoId(vid);
+            
+            String bestTitle = null, bestArtist = null, bestAlbum = null, bestThumb = null;
+            long bestDuration = 0;
+
+            // Priority 1: Pick from existing tables if NOT broken
+            if (r != null && !isMetadataBroken(r.title, r.artist)) {
+                bestTitle = r.title; bestArtist = r.artist; bestAlbum = r.album; bestThumb = r.thumbnailUrl; bestDuration = r.durationSeconds;
+            } else if (d != null && !isMetadataBroken(d.title, d.artist)) {
+                bestTitle = d.title; bestArtist = d.artist; bestAlbum = d.album; bestThumb = d.thumbnailUrl; bestDuration = d.durationSeconds;
+            } else if (i != null && !isMetadataBroken(i.title, i.artist)) {
+                bestTitle = i.title; bestArtist = i.artist; bestAlbum = i.album; bestThumb = i.thumbnailUrl; bestDuration = i.durationSeconds;
+            }
+            
+            // Priority 2: Session Cache
+            if (isMetadataBroken(bestTitle, bestArtist) && sessionCache.containsKey(vid)) {
+                androidx.media3.common.MediaItem item = sessionCache.get(vid);
+                bestTitle = item.mediaMetadata.title != null ? item.mediaMetadata.title.toString() : null;
+                bestArtist = item.mediaMetadata.artist != null ? item.mediaMetadata.artist.toString() : null;
+                bestAlbum = item.mediaMetadata.albumTitle != null ? item.mediaMetadata.albumTitle.toString() : null;
+                bestThumb = item.mediaMetadata.artworkUri != null ? item.mediaMetadata.artworkUri.toString() : null;
+            }
+
+            // Priority 3: YouTube Network Fallback
+            if (isMetadataBroken(bestTitle, bestArtist)) {
+                try {
+                    me.ash.resonance.yt.YtTrack track = me.ash.resonance.yt.YtMusicService.get().fetchTrackBlocking(vid);
+                    if (track != null) {
+                        bestTitle = track.title; bestArtist = track.artist; bestAlbum = track.albumName; 
+                        bestThumb = track.thumbnailUrl; bestDuration = track.durationSeconds;
+                        Thread.sleep(100);
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            if (!isMetadataBroken(bestTitle, bestArtist)) {
+                repairedCount++;
+                // Sync to Remote
+                if (r == null) r = new me.ash.resonance.db.RemoteSongEntity();
+                r.videoId = vid; r.title = bestTitle; r.artist = bestArtist; r.album = bestAlbum != null ? bestAlbum : "YouTube Music";
+                r.thumbnailUrl = bestThumb; r.durationSeconds = bestDuration;
+                r.duration = String.format("%d:%02d", bestDuration / 60, bestDuration % 60);
+                db.remoteSongDao().insert(r);
+                
+                // Sync to Downloaded if exists
+                if (d != null) {
+                    d.title = bestTitle; d.artist = bestArtist; d.album = r.album; d.thumbnailUrl = bestThumb; 
+                    d.durationSeconds = bestDuration; d.duration = r.duration;
+                    db.downloadedSongDao().insert(d);
+                }
+                
+                // Sync to Imported if exists
+                if (i != null) {
+                    i.title = bestTitle; i.artist = bestArtist; i.album = r.album; i.thumbnailUrl = bestThumb;
+                    i.durationSeconds = bestDuration; i.duration = r.duration;
+                    db.importedSongDao().insert(i);
+                }
+            }
+        }
+
+        // 4. Reset Enriched Metadata
+        java.util.List<me.ash.resonance.db.SongMetadataEntity> metadata = db.songMetadataDao().getAll();
+        for (me.ash.resonance.db.SongMetadataEntity m : metadata) {
+          m.status = "PENDING"; m.retryCount = 0;
+          db.songMetadataDao().update(m);
+        }
+        me.ash.resonance.metadata.MetadataRepository.get(this).scheduleEnrichment();
+
+        final int finalRepaired = repairedCount;
+        runOnUiThread(() -> {
+          android.widget.Toast.makeText(this, "Repaired " + finalRepaired + " entries. Library updated.", android.widget.Toast.LENGTH_LONG).show();
+          me.ash.resonance.MusicLoader.invalidate();
+          android.content.Intent intent = new android.content.Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
+          androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
+        });
+      }).start();
+    });
+  }
+
+  private void ensureRemoteEntry(String videoId, 
+                                 androidx.media3.common.MediaMetadata metadata,
+                                 me.ash.resonance.db.AppDatabase db,
+                                 java.util.Map<String, me.ash.resonance.db.RemoteSongEntity> remoteMap) {
+      boolean exists = db.remoteSongDao().getByVideoId(videoId) != null 
+          || db.importedSongDao().countByVideoId(videoId) > 0
+          || db.downloadedSongDao().getByVideoId(videoId) != null;
+          
+      if (!exists) {
+        me.ash.resonance.db.RemoteSongEntity s = new me.ash.resonance.db.RemoteSongEntity();
+        s.videoId = videoId;
+        s.title = metadata.title != null ? metadata.title.toString() : "Unknown Title";
+        s.artist = metadata.artist != null ? metadata.artist.toString() : "Unknown Artist";
+        s.album = metadata.albumTitle != null ? metadata.albumTitle.toString() : "YouTube Music";
+        s.thumbnailUrl = metadata.artworkUri != null ? metadata.artworkUri.toString() : null;
+        s.duration = "0:00";
+        s.durationSeconds = 0;
+        db.remoteSongDao().insert(s);
+        remoteMap.put(videoId, s);
+      }
+  }
+
+  private boolean isMetadataBroken(String title, String artist) {
+      if (title == null || title.isEmpty() || title.equalsIgnoreCase("Unknown Title") || title.equalsIgnoreCase("Unknown")) return true;
+      if (artist == null || artist.isEmpty() || artist.equalsIgnoreCase("Unknown Artist") || artist.equalsIgnoreCase("Unknown")) return true;
+      return false;
+  }
+
+  private void bindServerCard() {
+    me.ash.resonance.server.ServerAuthStorage storage = new me.ash.resonance.server.ServerAuthStorage(this);
+    me.ash.resonance.server.ServerRepository repository = me.ash.resonance.server.ServerRepository.get(this);
+
+    if (storage.isConfigured()) {
+      etServerUrl.setText(storage.getBaseUrl());
+      btnServerSync.setVisibility(View.VISIBLE);
+      tvServerStatus.setVisibility(View.VISIBLE);
+      tvServerStatus.setText("Connected");
+    }
+
+    repository.getSyncStatus().observe(this, status -> {
+      if (status != null) tvServerStatus.setText(status);
+    });
+
+    WorkManager.getInstance(this).getWorkInfosForUniqueWorkLiveData("local_music_backup").observe(this, workInfos -> {
+      if (workInfos != null && !workInfos.isEmpty()) {
+        WorkInfo workInfo = workInfos.get(0);
+        if (workInfo.getState() == WorkInfo.State.RUNNING) {
+          Data progress = workInfo.getProgress();
+          String status = progress.getString("status");
+          if (status != null) {
+            tvServerStatus.setText(status);
+          }
+        } else if (workInfo.getState() == WorkInfo.State.ENQUEUED) {
+          tvServerStatus.setText("Backup enqueued (waiting for network/idle)...");
+        } else if (workInfo.getState() == WorkInfo.State.SUCCEEDED) {
+          tvServerStatus.setText("Sync & Backup complete");
+        } else if (workInfo.getState() == WorkInfo.State.FAILED) {
+          tvServerStatus.setText("Backup failed");
+        } else if (workInfo.getState() == WorkInfo.State.BLOCKED) {
+          tvServerStatus.setText("Backup blocked by other tasks...");
+        }
+      }
+    });
+
+    btnServerConnect.setOnClickListener(v -> {
+      String url = etServerUrl.getText().toString().trim();
+      String user = etServerUsername.getText().toString().trim();
+      String pass = etServerPassword.getText().toString().trim();
+
+      if (url.isEmpty() || user.isEmpty() || pass.isEmpty()) return;
+
+      tvServerStatus.setVisibility(View.VISIBLE);
+      tvServerStatus.setText("Connecting...");
+
+      repository.login(url, user, pass, new me.ash.resonance.server.ServerRepository.AuthCallback() {
+        @Override
+        public void onSuccess() {
+          runOnUiThread(() -> {
+            tvServerStatus.setText("Connected & Logged in");
+            btnServerSync.setVisibility(View.VISIBLE);
+            repository.sync();
+          });
+        }
+
+        @Override
+        public void onError(Exception e) {
+          runOnUiThread(() -> {
+            tvServerStatus.setText("Error: " + e.getMessage());
+          });
+        }
+      });
+    });
+
+    btnServerSync.setOnClickListener(v -> {
+      repository.sync();
+      me.ash.resonance.playlist.PlaylistSyncWorker.forceSync(this);
+    });
   }
 
   private void bindPlaybackCard() {
@@ -95,7 +566,8 @@ public class SettingsActivity extends AppCompatActivity {
       }
 
       @Override
-      public void onStartTrackingTouch(SeekBar seekBar) {}
+      public void onStartTrackingTouch(SeekBar seekBar) {
+      }
 
       @Override
       public void onStopTrackingTouch(SeekBar seekBar) {
@@ -132,7 +604,7 @@ public class SettingsActivity extends AppCompatActivity {
     switchRemote.setOnCheckedChangeListener((buttonView, isChecked) -> {
       Intent intent = new Intent(this, RemoteControlService.class);
       if (isChecked) {
-        startService(intent);
+        startForegroundService(intent);
       } else {
         stopService(intent);
       }

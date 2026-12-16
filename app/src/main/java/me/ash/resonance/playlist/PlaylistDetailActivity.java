@@ -56,6 +56,7 @@ public class PlaylistDetailActivity extends BaseDetailActivity
   private String currentSort = "NONE";
   private android.content.BroadcastReceiver libraryReceiver;
   private ActivityResultLauncher<Intent> selectionLauncher;
+  private ActivityResultLauncher<Intent> exportLauncher;
 
   public static Intent createIntent(Context context, String name) {
     Intent i = new Intent(context, PlaylistDetailActivity.class);
@@ -146,6 +147,9 @@ public class PlaylistDetailActivity extends BaseDetailActivity
 
     for (Song s : allSongs) {
       songMap.put(s.id, s);
+      if (s.videoId != null && !s.videoId.isEmpty()) {
+        songMap.put(s.videoId, s);
+      }
     }
 
     for (String id : ids) {
@@ -174,6 +178,18 @@ public class PlaylistDetailActivity extends BaseDetailActivity
                 if (selectedIds != null && !selectedIds.isEmpty()) {
                   PlaylistManager.get(this).appendSongsToPlaylist(playlistName, selectedIds);
                   onSuggestionsAdded(null); // triggers refresh
+                }
+              }
+            }
+    );
+
+    exportLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+              if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                android.net.Uri uri = result.getData().getData();
+                if (uri != null) {
+                  writeM3UToUri(uri);
                 }
               }
             }
@@ -232,6 +248,7 @@ public class PlaylistDetailActivity extends BaseDetailActivity
           popup.getMenu().add(0, 1, 1, "Suggest Songs");
         }
         popup.getMenu().add(0, 2, 2, "Duplicate Playlist");
+        popup.getMenu().add(0, 3, 3, "Export M3U");
 
         popup.setOnMenuItemClickListener(item -> {
           int itemId = item.getItemId();
@@ -245,6 +262,8 @@ public class PlaylistDetailActivity extends BaseDetailActivity
           } else if (itemId == 2) {
             PlaylistManager.get(this).duplicatePlaylist(name);
             Toast.makeText(this, "Duplicated \"" + name + "\"", Toast.LENGTH_SHORT).show();
+          } else if (itemId == 3) {
+            exportPlaylistM3U();
           }
           return true;
         });
@@ -383,6 +402,12 @@ public class PlaylistDetailActivity extends BaseDetailActivity
   }
 
   @Override
+  protected void onResume() {
+    super.onResume();
+    PlaylistSyncWorker.scheduleOneTime(this);
+  }
+
+  @Override
   public void onSuggestionsAdded(List<YtTrack> addedTracks) {
     // Reload the playlist from PlaylistManager so newly added YT tracks appear.
     // Re-use the existing loadSongs() + onSongsLoaded() path via a simple refresh.
@@ -394,6 +419,40 @@ public class PlaylistDetailActivity extends BaseDetailActivity
       }
       updateHeader(refreshed);
     });
+  }
+
+  private void exportPlaylistM3U() {
+    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+    intent.addCategory(Intent.CATEGORY_OPENABLE);
+    intent.setType("audio/x-mpegurl");
+    intent.putExtra(Intent.EXTRA_TITLE, playlistName + ".m3u");
+    exportLauncher.launch(intent);
+  }
+
+  private void writeM3UToUri(android.net.Uri uri) {
+    if (playlistSongs == null) return;
+    try (android.os.ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(uri, "w");
+         java.io.FileOutputStream fos = new java.io.FileOutputStream(pfd.getFileDescriptor())) {
+      
+      StringBuilder sb = new StringBuilder("#EXTM3U\n");
+      for (Song s : playlistSongs) {
+        int durationSec = 0;
+        if (s.duration != null && s.duration.contains(":")) {
+            String[] p = s.duration.split(":");
+            durationSec = Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
+        }
+        sb.append("#EXTINF:").append(durationSec).append(",").append(s.artist).append(" - ").append(s.title).append("\n");
+        if (s.path != null) {
+            sb.append(s.path).append("\n");
+        } else {
+            sb.append(s.uri.toString()).append("\n");
+        }
+      }
+      fos.write(sb.toString().getBytes());
+      Toast.makeText(this, "Playlist exported", Toast.LENGTH_SHORT).show();
+    } catch (Exception e) {
+      Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+    }
   }
 
   private void updatePlayingIndex() {

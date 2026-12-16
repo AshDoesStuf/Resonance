@@ -20,13 +20,19 @@ import me.ash.resonance.R;
 public class PlaylistOptionsSheet extends BottomSheetDialogFragment {
 
   private static final String ARG_NAME = "playlist_name";
-  private OnAction onRename, onDelete;
+  private OnAction onRename, onDelete, onSync;
 
   public static PlaylistOptionsSheet newInstance(
           String playlistName, OnAction onRename, OnAction onDelete) {
+    return newInstance(playlistName, onRename, onDelete, null);
+  }
+
+  public static PlaylistOptionsSheet newInstance(
+          String playlistName, OnAction onRename, OnAction onDelete, OnAction onSync) {
     PlaylistOptionsSheet sheet = new PlaylistOptionsSheet();
     sheet.onRename = onRename;
     sheet.onDelete = onDelete;
+    sheet.onSync = onSync;
     Bundle b = new Bundle();
     b.putString(ARG_NAME, playlistName);
     sheet.setArguments(b);
@@ -54,6 +60,16 @@ public class PlaylistOptionsSheet extends BottomSheetDialogFragment {
     view.findViewById(R.id.rowRename).setOnClickListener(v -> {
       dismiss();
       if (onRename != null) onRename.run();
+    });
+
+    view.findViewById(R.id.rowSync).setOnClickListener(v -> {
+      dismiss();
+      if (onSync != null) {
+        onSync.run();
+      } else {
+        me.ash.resonance.playlist.PlaylistSyncWorker.forceSyncPlaylist(requireContext(), name);
+        android.widget.Toast.makeText(requireContext(), "Syncing playlist to server...", android.widget.Toast.LENGTH_SHORT).show();
+      }
     });
 
     view.findViewById(R.id.rowDelete).setOnClickListener(v -> {

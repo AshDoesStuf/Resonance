@@ -22,6 +22,7 @@ import java.util.List;
 
 import me.ash.resonance.adapter.MusicPagerAdapter;
 import me.ash.resonance.adapter.TabAdapter;
+import me.ash.resonance.playlist.PlaylistSyncWorker;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -40,6 +41,12 @@ public class MainActivity extends AppCompatActivity {
     FragmentContainerView container = findViewById(R.id.fragmentContainer);
     container.setVisibility(View.GONE);
     requestPermissions();
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    PlaylistSyncWorker.scheduleOneTime(this);
   }
 
   private void setupViewPager() {

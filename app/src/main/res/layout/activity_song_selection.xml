@@ -96,6 +96,94 @@
 
     </LinearLayout>
 
+    <!-- ── Sort chips ──────────────────────────────────────────────────────── -->
+    <LinearLayout
+        android:id="@+id/sortContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp">
+
+      <com.google.android.material.chip.Chip
+          android:id="@+id/chipSortDirection"
+          style="@style/Widget.Material3.Chip.Assist"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginEnd="8dp"
+          android:text="↑ A → Z"
+          android:textColor="@color/text_primary"
+          app:chipIcon="@drawable/ic_sort"
+          app:chipIconTint="@color/accent" />
+
+      <HorizontalScrollView
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupSort"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="6dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+          <com.google.android.material.chip.Chip
+              android:id="@+id/chipSortName"
+              style="@style/Widget.Material3.Chip.Filter"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:checked="true"
+              android:text="Name"
+              android:textColor="@color/text_primary"
+              app:checkedIconTint="@color/accent" />
+
+          <com.google.android.material.chip.Chip
+              android:id="@+id/chipSortRecentlyAdded"
+              style="@style/Widget.Material3.Chip.Filter"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="Recently Added"
+              android:textColor="@color/text_primary"
+              app:checkedIconTint="@color/accent" />
+
+          <com.google.android.material.chip.Chip
+              android:id="@+id/chipSortArtist"
+              style="@style/Widget.Material3.Chip.Filter"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="Artist"
+              android:textColor="@color/text_primary"
+              app:checkedIconTint="@color/accent" />
+
+          <com.google.android.material.chip.Chip
+              android:id="@+id/chipSortAlbum"
+              style="@style/Widget.Material3.Chip.Filter"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="Album"
+              android:textColor="@color/text_primary"
+              app:checkedIconTint="@color/accent" />
+
+          <com.google.android.material.chip.Chip
+              android:id="@+id/chipSortDuration"
+              style="@style/Widget.Material3.Chip.Filter"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="Duration"
+              android:textColor="@color/text_primary"
+              app:checkedIconTint="@color/accent" />
+
+        </com.google.android.material.chip.ChipGroup>
+
+      </HorizontalScrollView>
+
+    </LinearLayout>
+
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"

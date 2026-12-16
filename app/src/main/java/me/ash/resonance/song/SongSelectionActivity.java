@@ -20,6 +20,9 @@ import androidx.media3.session.MediaController;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -33,8 +36,18 @@ public class SongSelectionActivity extends AppCompatActivity {
 
   public static final String EXTRA_SELECTED_IDS = "selected_ids";
 
+  private enum SortMode {
+    NAME,
+    RECENTLY_ADDED,
+    ARTIST,
+    ALBUM,
+    DURATION
+  }
+
   private List<Song> allSongs = new ArrayList<>();
   private List<Song> displayedSongs = new ArrayList<>();
+  private SortMode sortMode = SortMode.NAME;
+  private boolean sortAscending = true;
 
   private MiniPlayerManager miniPlayerManager;
   private MediaController controller;
@@ -48,6 +61,8 @@ public class SongSelectionActivity extends AppCompatActivity {
   private LinearLayout searchBar;
   private EditText etSearch;
   private ImageView btnSearchClear;
+  private ChipGroup chipGroupSort;
+  private Chip chipSortDirection;
 
   private boolean searchOpen = false;
   private String currentQuery = "";
@@ -70,6 +85,12 @@ public class SongSelectionActivity extends AppCompatActivity {
     if (savedInstanceState != null) {
       searchOpen = savedInstanceState.getBoolean("search_open", false);
       currentQuery = savedInstanceState.getString("query", "");
+      String savedSort = savedInstanceState.getString("sort_mode", SortMode.NAME.name());
+      try {
+        sortMode = SortMode.valueOf(savedSort);
+      } catch (Exception ignored) {}
+      sortAscending = savedInstanceState.getBoolean("sort_ascending", getDefaultAscending(sortMode));
+
       ArrayList<String> savedSelected = savedInstanceState.getStringArrayList("selected_ids");
       if (savedSelected != null) {
         for (String id : savedSelected) adapter.toggleSelection(id);
@@ -79,8 +100,12 @@ public class SongSelectionActivity extends AppCompatActivity {
         searchBar.setVisibility(View.VISIBLE);
         etSearch.setText(currentQuery);
       }
+    } else {
+      sortAscending = getDefaultAscending(sortMode);
     }
 
+    updateCheckedChip();
+    updateDirectionChipLabel();
     loadSongs();
   }
 
@@ -93,6 +118,8 @@ public class SongSelectionActivity extends AppCompatActivity {
     outState.putStringArrayList("selected_ids", selectedStr);
     outState.putBoolean("search_open", searchOpen);
     outState.putString("query", currentQuery);
+    outState.putString("sort_mode", sortMode.name());
+    outState.putBoolean("sort_ascending", sortAscending);
   }
 
   private void bindViews() {
@@ -103,6 +130,8 @@ public class SongSelectionActivity extends AppCompatActivity {
     searchBar = findViewById(R.id.searchBar);
     etSearch = findViewById(R.id.etSearch);
     btnSearchClear = findViewById(R.id.btnSearchClear);
+    chipGroupSort = findViewById(R.id.chipGroupSort);
+    chipSortDirection = findViewById(R.id.chipSortDirection);
   }
 
   private void setupRecycler() {
@@ -171,6 +200,45 @@ public class SongSelectionActivity extends AppCompatActivity {
       }
     });
 
+    chipSortDirection.setOnClickListener(v -> {
+      sortAscending = !sortAscending;
+      updateDirectionChipLabel();
+      applyFilter();
+    });
+
+    View.OnClickListener chipClickListener = v -> {
+      int id = v.getId();
+      SortMode targetMode = sortMode;
+      if (id == R.id.chipSortName) {
+        targetMode = SortMode.NAME;
+      } else if (id == R.id.chipSortRecentlyAdded) {
+        targetMode = SortMode.RECENTLY_ADDED;
+      } else if (id == R.id.chipSortArtist) {
+        targetMode = SortMode.ARTIST;
+      } else if (id == R.id.chipSortAlbum) {
+        targetMode = SortMode.ALBUM;
+      } else if (id == R.id.chipSortDuration) {
+        targetMode = SortMode.DURATION;
+      }
+
+      if (targetMode == sortMode) {
+        // Tapped the currently active sort chip again -> toggle ascending / descending
+        sortAscending = !sortAscending;
+      } else {
+        // Switched to a new sort mode -> update mode and set default direction for that mode
+        sortMode = targetMode;
+        sortAscending = getDefaultAscending(sortMode);
+      }
+      updateDirectionChipLabel();
+      applyFilter();
+    };
+
+    findViewById(R.id.chipSortName).setOnClickListener(chipClickListener);
+    findViewById(R.id.chipSortRecentlyAdded).setOnClickListener(chipClickListener);
+    findViewById(R.id.chipSortArtist).setOnClickListener(chipClickListener);
+    findViewById(R.id.chipSortAlbum).setOnClickListener(chipClickListener);
+    findViewById(R.id.chipSortDuration).setOnClickListener(chipClickListener);
+
     btnDone.setOnClickListener(v -> {
       Set<String> selectedIds = adapter.getSelectedIds();
       ArrayList<String> resultIds = new ArrayList<>();
@@ -183,6 +251,62 @@ public class SongSelectionActivity extends AppCompatActivity {
     });
   }
 
+  private boolean getDefaultAscending(SortMode mode) {
+    switch (mode) {
+      case RECENTLY_ADDED:
+      case DURATION:
+        return false; // Newest first / Longest first
+      case NAME:
+      case ARTIST:
+      case ALBUM:
+      default:
+        return true;  // A to Z
+    }
+  }
+
+  private void updateDirectionChipLabel() {
+    if (chipSortDirection == null) return;
+    String label;
+    switch (sortMode) {
+      case RECENTLY_ADDED:
+        label = sortAscending ? "↑ Oldest first" : "↓ Newest first";
+        break;
+      case DURATION:
+        label = sortAscending ? "↑ Shortest first" : "↓ Longest first";
+        break;
+      case ARTIST:
+      case ALBUM:
+      case NAME:
+      default:
+        label = sortAscending ? "↑ A → Z" : "↓ Z → A";
+        break;
+    }
+    chipSortDirection.setText(label);
+  }
+
+  private void updateCheckedChip() {
+    int chipId;
+    switch (sortMode) {
+      case RECENTLY_ADDED:
+        chipId = R.id.chipSortRecentlyAdded;
+        break;
+      case ARTIST:
+        chipId = R.id.chipSortArtist;
+        break;
+      case ALBUM:
+        chipId = R.id.chipSortAlbum;
+        break;
+      case DURATION:
+        chipId = R.id.chipSortDuration;
+        break;
+      case NAME:
+      default:
+        chipId = R.id.chipSortName;
+        break;
+    }
+    chipGroupSort.check(chipId);
+  }
+
   private void loadSongs() {
     new Thread(() -> {
       List<Song> loaded = MusicLoader.loadSongs(this);
@@ -190,17 +314,7 @@ public class SongSelectionActivity extends AppCompatActivity {
         if (loaded != null) {
           allSongs.clear();
           allSongs.addAll(loaded);
-          // Default sort by name for selection
-          allSongs.sort((a, b) -> {
-            String ta = a.title != null ? a.title : "";
-            String tb = b.title != null ? b.title : "";
-            return ta.compareToIgnoreCase(tb);
-          });
-
-          displayedSongs.clear();
-          displayedSongs.addAll(allSongs);
-          adapter.update(displayedSongs);
-          sidebarHelper.setup();
+          applyFilter();
         }
       });
     }).start();
@@ -230,11 +344,13 @@ public class SongSelectionActivity extends AppCompatActivity {
       for (Song s : allSongs) {
         String title = s.title != null ? s.title.toLowerCase() : "";
         String artist = s.artist != null ? s.artist.toLowerCase() : "";
-        if (title.contains(q) || artist.contains(q)) {
+        String album = s.album != null ? s.album.toLowerCase() : "";
+        if (title.contains(q) || artist.contains(q) || album.contains(q)) {
           displayedSongs.add(s);
         }
       }
     }
+    applySortToDisplayed();
     adapter.update(displayedSongs);
     sidebarHelper.setup();
 
@@ -245,6 +361,71 @@ public class SongSelectionActivity extends AppCompatActivity {
       if (selectedIds.contains(s.id)) selectedCount++;
     }
     cbSelectAll.setChecked(!displayedSongs.isEmpty() && selectedCount == displayedSongs.size());
+  }
+
+  private void applySortToDisplayed() {
+    switch (sortMode) {
+      case RECENTLY_ADDED:
+        displayedSongs.sort((a, b) -> {
+          int cmp = Long.compare(a.dateAdded, b.dateAdded);
+          return sortAscending ? cmp : -cmp;
+        });
+        break;
+      case ARTIST:
+        displayedSongs.sort((a, b) -> {
+          String aa = a.artist != null ? a.artist : "";
+          String ab = b.artist != null ? b.artist : "";
+          int cmp = aa.compareToIgnoreCase(ab);
+          if (cmp == 0) {
+            String ta = a.title != null ? a.title : "";
+            String tb = b.title != null ? b.title : "";
+            cmp = ta.compareToIgnoreCase(tb);
+          }
+          return sortAscending ? cmp : -cmp;
+        });
+        break;
+      case ALBUM:
+        displayedSongs.sort((a, b) -> {
+          String aa = a.album != null ? a.album : "";
+          String ab = b.album != null ? b.album : "";
+          int cmp = aa.compareToIgnoreCase(ab);
+          if (cmp == 0) {
+            String ta = a.title != null ? a.title : "";
+            String tb = b.title != null ? b.title : "";
+            cmp = ta.compareToIgnoreCase(tb);
+          }
+          return sortAscending ? cmp : -cmp;
+        });
+        break;
+      case DURATION:
+        displayedSongs.sort((a, b) -> {
+          int da = parseDurationSecs(a.duration);
+          int db = parseDurationSecs(b.duration);
+          int cmp = Integer.compare(da, db);
+          return sortAscending ? cmp : -cmp;
+        });
+        break;
+      case NAME:
+      default:
+        displayedSongs.sort((a, b) -> {
+          String ta = a.title != null ? a.title : "";
+          String tb = b.title != null ? b.title : "";
+          int cmp = ta.compareToIgnoreCase(tb);
+          return sortAscending ? cmp : -cmp;
+        });
+        break;
+    }
+  }
+
+  private int parseDurationSecs(String duration) {
+    if (duration == null) return 0;
+    String[] parts = duration.split(":");
+    try {
+      if (parts.length == 2) return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+      if (parts.length == 3) return Integer.parseInt(parts[0]) * 3600 + Integer.parseInt(parts[1]) * 60 + Integer.parseInt(parts[2]);
+    } catch (NumberFormatException ignored) {
+    }
+    return 0;
   }
 
   @Override

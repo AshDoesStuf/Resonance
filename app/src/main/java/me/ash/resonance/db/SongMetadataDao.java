@@ -28,4 +28,7 @@ public interface SongMetadataDao {
 
   @Query("SELECT * FROM song_metadata")
   List<SongMetadataEntity> getAll();
+
+  @Query("DELETE FROM song_metadata")
+  void deleteAll();
 }

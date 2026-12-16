@@ -12,9 +12,15 @@ public interface RemoteSongDao {
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   void insert(RemoteSongEntity song);
 
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  void insertAll(List<RemoteSongEntity> songs);
+
   @Query("SELECT * FROM remote_songs")
   List<RemoteSongEntity> getAll();
 
   @Query("SELECT * FROM remote_songs WHERE videoId = :videoId LIMIT 1")
   RemoteSongEntity getByVideoId(String videoId);
+
+  @Query("DELETE FROM remote_songs")
+  void deleteAll();
 }

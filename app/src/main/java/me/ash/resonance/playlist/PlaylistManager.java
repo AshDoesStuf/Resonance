@@ -11,6 +11,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import me.ash.resonance.db.AppDatabase;
+import me.ash.resonance.db.PlaylistDao;
+import me.ash.resonance.db.PlaylistEntity;
+import me.ash.resonance.db.PlaylistTrackEntity;
+
 public class PlaylistManager {
 
   public static final String SMART_MOST_PLAYED = "__most_played__";
@@ -24,15 +33,49 @@ public class PlaylistManager {
 
   private static PlaylistManager instance;
   private final SharedPreferences prefs;
+  private final PlaylistDao dao;
+  private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
   private PlaylistManager(Context ctx) {
     prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    dao = AppDatabase.get(ctx).playlistDao();
+    migrateIfNeeded();
   }
 
   public static PlaylistManager get(Context ctx) {
     if (instance == null) instance = new PlaylistManager(ctx.getApplicationContext());
     return instance;
   }
+
+  private void migrateIfNeeded() {
+    // Check if Room is empty but SharedPreferences has data
+    executor.execute(() -> {
+      if (dao.getAllPlaylists().isEmpty()) {
+        String json = prefs.getString(KEY_PLAYLISTS, null);
+        if (json != null && !json.equals("{}")) {
+          try {
+            JSONObject obj = new JSONObject(json);
+            for (java.util.Iterator<String> it = obj.keys(); it.hasNext(); ) {
+              String name = it.next();
+              JSONArray arr = obj.getJSONArray(name);
+              List<String> ids = new ArrayList<>();
+              for (int i = 0; i < arr.length(); i++) ids.add(arr.getString(i));
+
+              PlaylistEntity entity = new PlaylistEntity();
+              entity.name = name;
+              entity.dirty = true;
+              long pid = dao.insertPlaylist(entity);
+              dao.updatePlaylistTracks(pid, ids);
+            }
+          } catch (Exception ignored) {
+          }
+        }
+      }
+    });
+  }
+
+  // ── Favourites ────────────────────────────────────────────────────────
+  // ... (keep favourites in SharedPreferences for now as they are handled differently)
 
   // ── Favourites ────────────────────────────────────────────────────────
 
@@ -61,44 +104,64 @@ public class PlaylistManager {
    * Moves a song from one index to another within a playlist.
    */
   public void reorderPlaylist(String name, int fromIndex, int toIndex) {
-    Map<String, List<String>> all = getAllPlaylists();
-    if (!all.containsKey(name)) return;
-    List<String> ids = all.get(name);
-    if (fromIndex < 0 || toIndex < 0 || fromIndex >= ids.size() || toIndex >= ids.size()) return;
+    PlaylistEntity playlist = dao.getPlaylistByName(name);
+    if (playlist == null) return;
+    List<PlaylistTrackEntity> tracks = dao.getTracksForPlaylist(playlist.id);
+    if (fromIndex < 0 || toIndex < 0 || fromIndex >= tracks.size() || toIndex >= tracks.size()) return;
+    
+    List<String> ids = new ArrayList<>();
+    for (PlaylistTrackEntity t : tracks) ids.add(t.mediaId);
+    
     String moved = ids.remove(fromIndex);
     ids.add(toIndex, moved);
-    all.put(name, ids);
-    savePlaylists(all);
+    
+    dao.updatePlaylistTracks(playlist.id, ids);
   }
 
   public void appendSongsToPlaylist(String playlistName, List<String> mediaIds) {
-    Map<String, List<String>> all = getAllPlaylists();
-    List<String> ids = all.getOrDefault(playlistName, new ArrayList<>());
+    PlaylistEntity playlist = dao.getPlaylistByName(playlistName);
+    if (playlist == null) return;
+    List<PlaylistTrackEntity> tracks = dao.getTracksForPlaylist(playlist.id);
+    List<String> ids = new ArrayList<>();
+    for (PlaylistTrackEntity t : tracks) ids.add(t.mediaId);
+    
     for (String id : mediaIds) {
       if (!ids.contains(id)) ids.add(id);
     }
-    all.put(playlistName, ids);
-    savePlaylists(all);
+    dao.updatePlaylistTracks(playlist.id, ids);
   }
 
   public void saveQueueAsPlaylist(String name, List<String> ids) {
-    Map<String, List<String>> all = getAllPlaylists();
-    all.put(name, new ArrayList<>(ids));
-    savePlaylists(all);
+    PlaylistEntity playlist = dao.getPlaylistByName(name);
+    if (playlist == null) {
+      playlist = new PlaylistEntity();
+      playlist.name = name;
+      long pid = dao.insertPlaylist(playlist);
+      dao.updatePlaylistTracks(pid, ids);
+    } else {
+      dao.updatePlaylistTracks(playlist.id, ids);
+    }
   }
 
   /**
    * Duplicates a playlist with " (Copy)" appended to the name.
    */
   public void duplicatePlaylist(String name) {
-    Map<String, List<String>> all = getAllPlaylists();
-    if (!all.containsKey(name)) return;
+    PlaylistEntity playlist = dao.getPlaylistByName(name);
+    if (playlist == null) return;
+    
     String copyName = name + " (Copy)";
-    // Ensure unique name
     int suffix = 2;
-    while (all.containsKey(copyName)) copyName = name + " (Copy " + suffix++ + ")";
-    all.put(copyName, new ArrayList<>(all.get(name)));
-    savePlaylists(all);
+    while (dao.getPlaylistByName(copyName) != null) copyName = name + " (Copy " + suffix++ + ")";
+    
+    List<PlaylistTrackEntity> tracks = dao.getTracksForPlaylist(playlist.id);
+    List<String> ids = new ArrayList<>();
+    for (PlaylistTrackEntity t : tracks) ids.add(t.mediaId);
+    
+    PlaylistEntity copy = new PlaylistEntity();
+    copy.name = copyName;
+    long cid = dao.insertPlaylist(copy);
+    dao.updatePlaylistTracks(cid, ids);
   }
 
   public List<String> getFavouriteIds() {
@@ -122,25 +185,21 @@ public class PlaylistManager {
    */
   public Map<String, List<String>> getAllPlaylists() {
     Map<String, List<String>> map = new LinkedHashMap<>();
-    try {
-      JSONObject obj = new JSONObject(prefs.getString(KEY_PLAYLISTS, "{}"));
-      for (java.util.Iterator<String> it = obj.keys(); it.hasNext(); ) {
-        String name = it.next();
-        JSONArray arr = obj.getJSONArray(name);
-        List<String> ids = new ArrayList<>();
-        for (int i = 0; i < arr.length(); i++) ids.add(arr.getString(i));
-        map.put(name, ids);
-      }
-    } catch (Exception ignored) {
+    List<PlaylistEntity> playlists = dao.getAllPlaylists();
+    for (PlaylistEntity p : playlists) {
+      List<PlaylistTrackEntity> tracks = dao.getTracksForPlaylist(p.id);
+      List<String> ids = new ArrayList<>();
+      for (PlaylistTrackEntity t : tracks) ids.add(t.mediaId);
+      map.put(p.name, ids);
     }
     return map;
   }
 
   public void createPlaylist(String name) {
-    Map<String, List<String>> all = getAllPlaylists();
-    if (!all.containsKey(name)) {
-      all.put(name, new ArrayList<>());
-      savePlaylists(all);
+    if (dao.getPlaylistByName(name) == null) {
+      PlaylistEntity entity = new PlaylistEntity();
+      entity.name = name;
+      dao.insertPlaylist(entity);
     }
   }
 
@@ -153,30 +212,42 @@ public class PlaylistManager {
   }
 
   public void addToPlaylist(String playlistName, String mediaId) {
-    Map<String, List<String>> all = getAllPlaylists();
-    List<String> ids = all.getOrDefault(playlistName, new ArrayList<>());
-    if (!ids.contains(mediaId)) ids.add(mediaId);
-    all.put(playlistName, ids);
-    savePlaylists(all);
+    PlaylistEntity playlist = dao.getPlaylistByName(playlistName);
+    if (playlist == null) return;
+    List<PlaylistTrackEntity> tracks = dao.getTracksForPlaylist(playlist.id);
+    List<String> ids = new ArrayList<>();
+    for (PlaylistTrackEntity t : tracks) ids.add(t.mediaId);
+    
+    if (!ids.contains(mediaId)) {
+      ids.add(mediaId);
+      dao.updatePlaylistTracks(playlist.id, ids);
+    }
   }
 
   public void removeFromPlaylist(String playlistName, String mediaId) {
-    Map<String, List<String>> all = getAllPlaylists();
-    if (all.containsKey(playlistName)) {
-      all.get(playlistName).remove(mediaId);
-      savePlaylists(all);
+    PlaylistEntity playlist = dao.getPlaylistByName(playlistName);
+    if (playlist == null) return;
+    List<PlaylistTrackEntity> tracks = dao.getTracksForPlaylist(playlist.id);
+    List<String> ids = new ArrayList<>();
+    for (PlaylistTrackEntity t : tracks) ids.add(t.mediaId);
+    
+    if (ids.remove(mediaId)) {
+      dao.updatePlaylistTracks(playlist.id, ids);
     }
   }
 
   public void deletePlaylist(String name) {
-    Map<String, List<String>> all = getAllPlaylists();
-    all.remove(name);
-    savePlaylists(all);
+    dao.deletePlaylistByName(name);
   }
 
   public boolean isInPlaylist(String playlistName, String mediaId) {
-    Map<String, List<String>> all = getAllPlaylists();
-    return all.containsKey(playlistName) && all.get(playlistName).contains(mediaId);
+    PlaylistEntity playlist = dao.getPlaylistByName(playlistName);
+    if (playlist == null) return false;
+    List<PlaylistTrackEntity> tracks = dao.getTracksForPlaylist(playlist.id);
+    for (PlaylistTrackEntity t : tracks) {
+      if (t.mediaId.equals(mediaId)) return true;
+    }
+    return false;
   }
 
   /**
@@ -184,23 +255,7 @@ public class PlaylistManager {
    * No-op if oldName doesn't exist or newName is already taken.
    */
   public void renamePlaylist(String oldName, String newName) {
-    Map<String, List<String>> all = getAllPlaylists();
-    if (!all.containsKey(oldName) || all.containsKey(newName)) return;
-    // Rebuild map to preserve insertion order
-    Map<String, List<String>> rebuilt = new LinkedHashMap<>();
-    for (Map.Entry<String, List<String>> e : all.entrySet()) {
-      rebuilt.put(e.getKey().equals(oldName) ? newName : e.getKey(), e.getValue());
-    }
-    savePlaylists(rebuilt);
-  }
-
-  private void savePlaylists(Map<String, List<String>> map) {
-    try {
-      JSONObject obj = new JSONObject();
-      for (Map.Entry<String, List<String>> e : map.entrySet())
-        obj.put(e.getKey(), new JSONArray(e.getValue()));
-      prefs.edit().putString(KEY_PLAYLISTS, obj.toString()).apply();
-    } catch (Exception ignored) {
-    }
+    if (dao.getPlaylistByName(newName) != null) return;
+    dao.renamePlaylist(oldName, newName, System.currentTimeMillis());
   }
 }

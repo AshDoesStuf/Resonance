@@ -1,7 +1,10 @@
 package me.ash.resonance;// In ResonanceApp.java, add these fields and methods:
 
 import android.app.Application;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.ComponentName;
+import android.os.Build;
 
 import androidx.annotation.OptIn;
 import androidx.core.content.ContextCompat;
@@ -40,6 +43,23 @@ public class ResonanceApp extends Application {
     instance = this;
     DynamicColors.applyToActivitiesIfAvailable(this);
     YtMusicService.init(this);
+    createNotificationChannels();
+    me.ash.resonance.server.ServerRepository.get(this).sync();
+  }
+
+  private void createNotificationChannels() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      NotificationChannel channel = new NotificationChannel(
+              "sync_channel",
+              "Library Sync",
+              NotificationManager.IMPORTANCE_LOW
+      );
+      channel.setDescription("Shows status of library sync and backup");
+      NotificationManager manager = getSystemService(NotificationManager.class);
+      if (manager != null) {
+        manager.createNotificationChannel(channel);
+      }
+    }
   }
 
   private void initSharedController() {

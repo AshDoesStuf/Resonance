@@ -71,9 +71,9 @@
             app:tint="@color/text_secondary" />
 
         <ImageView
-            android:id="@+id/btnSortMore"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:id="@+id/btnShowMore"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:padding="2dp"
             android:src="@drawable/ic_more_vert"
             app:tint="@color/text_secondary" />

@@ -28,7 +28,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import me.ash.resonance.MusicLoader;
 import me.ash.resonance.R;
@@ -41,12 +43,15 @@ public class SongsFragment extends Fragment {
   // ── Data ──────────────────────────────────────────────────────────────────
   private final List<Song> allSongs = new ArrayList<>();      // master list, never filtered
   private final List<Song> displayedSongs = new ArrayList<>();
+  private final Map<String, Boolean> toShow = new LinkedHashMap<>();
   private SortMode sortMode = SortMode.NAME;
   // ── Views ─────────────────────────────────────────────────────────────────
   private RecyclerView recyclerView;
   private LinearLayout searchBar;
   private EditText etSearch;
   private ImageView btnSearchClear;
+
+  private ImageView btnShowMore;
   private TextView tvSortMode;
   private List<MediaItem> mediaItems;
 
@@ -74,13 +79,19 @@ public class SongsFragment extends Fragment {
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
 
+    toShow.put("Local", true);
+    toShow.put("Imported", true);
+    toShow.put("Downloaded", true);
+    toShow.put("Online", true);
+    toShow.put("Server", false);
+
     bindViews(view);
     setupRecycler(view);
     initController();
     libraryReceiver = new android.content.BroadcastReceiver() {
       @Override
       public void onReceive(android.content.Context context, android.content.Intent intent) {
-        reloadSongs(); // your existing method that re-runs the background thread + refreshes adapter
+        reloadSongs();
       }
     };
     androidx.localbroadcastmanager.content.LocalBroadcastManager
@@ -150,6 +161,7 @@ public class SongsFragment extends Fragment {
     searchBar = view.findViewById(R.id.searchBar);
     etSearch = view.findViewById(R.id.etSearch);
     btnSearchClear = view.findViewById(R.id.btnSearchClear);
+    btnShowMore = view.findViewById(R.id.btnShowMore);
   }
 
   // ── Header wiring ─────────────────────────────────────────────────────────
@@ -165,8 +177,7 @@ public class SongsFragment extends Fragment {
       return true;
     });
 
-    // ⋮ button → same sort picker
-    view.findViewById(R.id.btnSortMore).setOnClickListener(v -> showSortPicker());
+    btnShowMore.setOnClickListener(v -> showMoreMenu());
 
     // Search toggle
     view.findViewById(R.id.btnSearch).setOnClickListener(v -> toggleSearch());
@@ -221,29 +232,75 @@ public class SongsFragment extends Fragment {
   }
 
   // ── Sort ──────────────────────────────────────────────────────────────────
+  private boolean sortAscending = true;
+
   private void cycleSortMode() {
     switch (sortMode) {
       case NAME:
+        sortMode = SortMode.RECENTLY_ADDED;
+        break;
+      case RECENTLY_ADDED:
         sortMode = SortMode.ARTIST;
         break;
       case ARTIST:
+        sortMode = SortMode.ALBUM;
+        break;
+      case ALBUM:
         sortMode = SortMode.DURATION;
         break;
       case DURATION:
         sortMode = SortMode.NAME;
         break;
     }
+    sortAscending = getDefaultAscending(sortMode);
     updateSortLabel();
     applyFilter(); // re-filter + re-sort
   }
 
+
+  private void showMoreMenu() {
+    String[] options = {"Sort Mode", "Display Filter"};
+    new me.ash.resonance.ui.ResonanceDialog.Builder(requireContext())
+            .setTitle("Shi")
+            .setItems(options, (dialog, which) -> {
+              String option = options[which];
+
+              switch (option) {
+                case "Sort Mode" -> showSortPicker();
+                case "Display Filter" -> showDisplayFilters();
+              }
+            })
+            .show();
+  }
+
+  private void showDisplayFilters() {
+    String[] options = toShow.keySet().toArray(String[]::new);
+    new me.ash.resonance.ui.ResonanceDialog.Builder(requireContext())
+            .setTitle("Show")
+            .setCheckListItems(options, toShow, (dialog, which) -> {
+              applyFilter();
+            })
+            .show();
+  }
+
   private void showSortPicker() {
-    String[] options = {"Name", "Artist", "Duration"};
-    int checked = sortMode.ordinal();
+    String orderToggleLabel = sortAscending ? "Order: Ascending (↑)" : "Order: Descending (↓)";
+    String[] options = {"Name", "Recently Added", "Artist", "Album", "Duration", orderToggleLabel};
     new me.ash.resonance.ui.ResonanceDialog.Builder(requireContext())
             .setTitle("Sort by")
-            .setSingleChoiceItems(options, checked, (dialog, which) -> {
-              sortMode = SortMode.values()[which];
+            .setItems(options, (dialog, which) -> {
+              if (which < SortMode.values().length) {
+                SortMode selectedMode = SortMode.values()[which];
+                if (selectedMode == sortMode) {
+                  sortAscending = !sortAscending;
+                } else {
+                  sortMode = selectedMode;
+                  sortAscending = getDefaultAscending(sortMode);
+                }
+              } else {
+                // Toggle order
+                sortAscending = !sortAscending;
+              }
               updateSortLabel();
               applyFilter();
               dialog.dismiss();
@@ -254,14 +311,33 @@ public class SongsFragment extends Fragment {
   private void updateSortLabel() {
     switch (sortMode) {
       case NAME:
-        tvSortMode.setText("Name");
+        tvSortMode.setText(sortAscending ? "Name ↑" : "Name ↓");
+        break;
+      case RECENTLY_ADDED:
+        tvSortMode.setText(sortAscending ? "Oldest First ↑" : "Recently Added ↓");
         break;
       case ARTIST:
-        tvSortMode.setText("Artist");
+        tvSortMode.setText(sortAscending ? "Artist ↑" : "Artist ↓");
+        break;
+      case ALBUM:
+        tvSortMode.setText(sortAscending ? "Album ↑" : "Album ↓");
         break;
       case DURATION:
-        tvSortMode.setText("Duration");
+        tvSortMode.setText(sortAscending ? "Shortest First ↑" : "Duration ↓");
         break;
+    }
+  }
+
+  private boolean getDefaultAscending(SortMode mode) {
+    switch (mode) {
+      case RECENTLY_ADDED:
+      case DURATION:
+        return false;
+      case NAME:
+      case ARTIST:
+      case ALBUM:
+      default:
+        return true;
     }
   }
 
@@ -274,7 +350,14 @@ public class SongsFragment extends Fragment {
         displayedSongs.sort((a, b) -> {
           String ta = a.title != null ? a.title : "";
           String tb = b.title != null ? b.title : "";
-          return ta.compareToIgnoreCase(tb);
+          int cmp = ta.compareToIgnoreCase(tb);
+          return sortAscending ? cmp : -cmp;
+        });
+        break;
+      case RECENTLY_ADDED:
+        displayedSongs.sort((a, b) -> {
+          int cmp = Long.compare(a.dateAdded, b.dateAdded);
+          return sortAscending ? cmp : -cmp;
         });
         break;
       case ARTIST:
@@ -282,14 +365,34 @@ public class SongsFragment extends Fragment {
           String aa = a.artist != null ? a.artist : "";
           String ab = b.artist != null ? b.artist : "";
           int cmp = aa.compareToIgnoreCase(ab);
-          String ta = a.title != null ? a.title : "";
-          String tb = b.title != null ? b.title : "";
-          return cmp != 0 ? cmp : ta.compareToIgnoreCase(tb);
+          if (cmp == 0) {
+            String ta = a.title != null ? a.title : "";
+            String tb = b.title != null ? b.title : "";
+            cmp = ta.compareToIgnoreCase(tb);
+          }
+          return sortAscending ? cmp : -cmp;
+        });
+        break;
+      case ALBUM:
+        displayedSongs.sort((a, b) -> {
+          String aa = a.album != null ? a.album : "";
+          String ab = b.album != null ? b.album : "";
+          int cmp = aa.compareToIgnoreCase(ab);
+          if (cmp == 0) {
+            String ta = a.title != null ? a.title : "";
+            String tb = b.title != null ? b.title : "";
+            cmp = ta.compareToIgnoreCase(tb);
+          }
+          return sortAscending ? cmp : -cmp;
         });
         break;
       case DURATION:
-        displayedSongs.sort((a, b) ->
-                parseDurationSecs(a.duration) - parseDurationSecs(b.duration));
+        displayedSongs.sort((a, b) -> {
+          int da = parseDurationSecs(a.duration);
+          int db = parseDurationSecs(b.duration);
+          int cmp = Integer.compare(da, db);
+          return sortAscending ? cmp : -cmp;
+        });
         break;
     }
     if (sidebarHelper != null) sidebarHelper.setup();
@@ -341,6 +444,26 @@ public class SongsFragment extends Fragment {
         }
       }
     }
+    toShow.forEach((key, state) -> {
+      switch (key) {
+        case "Local" -> {
+          if (!state) displayedSongs.removeIf(Song::isLocal);
+        }
+        case "Imported" -> {
+          if (!state) displayedSongs.removeIf(Song::isImported);
+        }
+        case "Server" -> {
+          if (!state) displayedSongs.removeIf(Song::isServer);
+        }
+        case "Downloaded" -> {
+          if (!state) displayedSongs.removeIf(Song::isDownloaded);
+        }
+        case "Online" -> {
+          if (!state) displayedSongs.removeIf(s -> !s.isLocal() && !s.isImported() && !s.isDownloaded() && !s.isServer());
+        }
+      }
+    });
+
     applySortToDisplayed();
     songAdapter.update(displayedSongs);  // ← was missing, only notifyDataSetChanged was called
     currentlyPlayingIndex = -1;          // reset highlight — index no longer valid after filter
@@ -522,5 +645,5 @@ public class SongsFragment extends Fragment {
   }
 
   // ── Sort ──────────────────────────────────────────────────────────────────
-  private enum SortMode {NAME, ARTIST, DURATION}
+  private enum SortMode {NAME, RECENTLY_ADDED, ARTIST, ALBUM, DURATION}
 }

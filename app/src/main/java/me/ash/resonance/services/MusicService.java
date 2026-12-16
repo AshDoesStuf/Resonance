@@ -43,6 +43,7 @@ import me.ash.resonance.R;
 import me.ash.resonance.playback.PlaybackSessionStore;
 import me.ash.resonance.playlist.PlaybackStatsManager;
 import me.ash.resonance.queue.QueueManager;
+import me.ash.resonance.playlist.PlaylistSyncWorker;
 import me.ash.resonance.radio.RadioEngine;
 import me.ash.resonance.radio.RadioRefiller;
 import me.ash.resonance.radio.RadioSession;
@@ -160,20 +161,28 @@ public class MusicService extends MediaSessionService {
     opusEncoder = new OpusEncoderWrapper();
 
     // ── ExoPlayer ─────────────────────────────────────────────────────
-    player = new ExoPlayer.Builder(this)
-            .setMediaSourceFactory(new DefaultMediaSourceFactory(resolvingFactory))
-            .setRenderersFactory(new androidx.media3.exoplayer.DefaultRenderersFactory(this) {
-              private androidx.media3.exoplayer.audio.AudioSink buildAudioSink(
+    androidx.media3.exoplayer.DefaultRenderersFactory renderersFactory =
+            new androidx.media3.exoplayer.DefaultRenderersFactory(this) {
+              @Nullable
+              @Override
+              protected androidx.media3.exoplayer.audio.AudioSink buildAudioSink(
                       android.content.Context context,
                       boolean enableFloatOutput,
-                      boolean enableAudioTrackPlaybackParams,
-                      boolean enableOffload
+                      boolean enableAudioOutputPlaybackParams
               ) {
                 return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setAudioProcessors(new androidx.media3.common.audio.AudioProcessor[]{audioCaptureProcessor})
                         .build();
               }
-            })
+            };
+
+    // Fix for MediaCodec$CodecException in AsynchronousMediaCodecBufferEnqueuer
+    // Disabling asynchronous buffer queueing helps with native queueInputBuffer errors on some devices.
+    renderersFactory.forceDisableMediaCodecAsynchronousQueueing();
+
+    player = new ExoPlayer.Builder(this)
+            .setMediaSourceFactory(new DefaultMediaSourceFactory(resolvingFactory))
+            .setRenderersFactory(renderersFactory)
             .setAudioAttributes(
                     new AudioAttributes.Builder()
                             .setUsage(C.USAGE_MEDIA)
@@ -195,8 +204,12 @@ public class MusicService extends MediaSessionService {
     radioRefiller = new RadioRefiller(player);
     errorRecovery = new PlaybackErrorRecovery(player);
 
+    PlaylistSyncWorker.schedulePeriodic(this);
+
     crossfadePlayer = new ExoPlayer.Builder(this)
             .setMediaSourceFactory(new DefaultMediaSourceFactory(resolvingFactory))
+            .setRenderersFactory(new androidx.media3.exoplayer.DefaultRenderersFactory(this)
+                    .forceDisableMediaCodecAsynchronousQueueing())
             .setAudioAttributes(
                     new AudioAttributes.Builder()
                             .setUsage(C.USAGE_MEDIA)
@@ -574,62 +587,69 @@ public class MusicService extends MediaSessionService {
   private ResolvingDataSource.Factory getResolvingFactory(DataSource.Factory upstreamFactory) {
     return new ResolvingDataSource.Factory(upstreamFactory, dataSpec -> {
       Uri uri = dataSpec.uri;
-      if (!"ytmusic".equals(uri.getScheme())) return dataSpec;
+      String scheme = uri.getScheme();
 
-      String videoId = uri.getAuthority();
-      if (videoId == null || videoId.isEmpty()) return dataSpec;
+      if ("ytmusic".equals(scheme)) {
+        String videoId = uri.getAuthority();
+        if (videoId == null || videoId.isEmpty()) return dataSpec;
 
-
-      // ── 1. In-memory URL cache — fastest path ─────────────────────────
-      // Always check this first. Even for cached bytes, CacheDataSource
-      // needs a real HTTPS URI for its upstream — it can't hold ytmusic://.
-      String[] cachedUrl = songUrlCache.get(videoId);
-      if (cachedUrl != null && System.currentTimeMillis() < Long.parseLong(cachedUrl[1])) {
-        Log.d("MusicService", "RESOLVER: url cache hit for " + videoId
-                + " pos=" + dataSpec.position);
-        Map<String, String> headers = new HashMap<>(dataSpec.httpRequestHeaders);
-        if (cachedUrl.length > 2 && cachedUrl[2] != null && !cachedUrl[2].isEmpty()) {
-          headers.put("User-Agent", cachedUrl[2]);
-        }
-        // No subrange here — dataSpec.position is already correct.
-        // CacheDataSource will serve from cache where available and
-        // use the real URI for any upstream gap-fills.
-        return dataSpec.buildUpon()
-                .setUri(Uri.parse(cachedUrl[0]))
-                .setKey(videoId)
-                .setHttpRequestHeaders(headers)
-                .build();
-      }
-
-      // ── 2. Fresh resolve from YouTube ─────────────────────────────────
-      try {
-        StreamData stream = YtMusicService.get().resolveStreamUrlBlocking(videoId);
-        if (stream == null || stream.url() == null || stream.url().isEmpty())
-          throw new IOException("No stream for " + videoId);
-
-        Log.d("MusicService", "RESOLVER: fresh fetch for " + videoId);
-        Log.d("STREAM", "mime=" + stream.mimeType());
-
-        long expireMs = extractExpireMs(stream.url());
-        String ua = stream.userAgent() != null ? stream.userAgent() : "";
-        songUrlCache.put(videoId, new String[]{stream.url(), String.valueOf(expireMs), ua});
-
-        Map<String, String> headers = new HashMap<>(dataSpec.httpRequestHeaders);
-        if (!ua.isEmpty()) {
-          headers.put("User-Agent", ua);
+        // ── 1. In-memory URL cache — fastest path ─────────────────────────
+        String[] cachedUrl = songUrlCache.get(videoId);
+        if (cachedUrl != null && System.currentTimeMillis() < Long.parseLong(cachedUrl[1])) {
+          Log.d("MusicService", "RESOLVER: url cache hit for " + videoId
+                  + " pos=" + dataSpec.position);
+          Map<String, String> headers = new HashMap<>(dataSpec.httpRequestHeaders);
+          if (cachedUrl.length > 2 && cachedUrl[2] != null && !cachedUrl[2].isEmpty()) {
+            headers.put("User-Agent", cachedUrl[2]);
+          }
+          return dataSpec.buildUpon()
+                  .setUri(Uri.parse(cachedUrl[0]))
+                  .setKey(videoId)
+                  .setHttpRequestHeaders(headers)
+                  .build();
         }
 
+        // ── 2. Fresh resolve from YouTube ─────────────────────────────────
+        try {
+          StreamData stream = YtMusicService.get().resolveStreamUrlBlocking(videoId);
+          if (stream == null || stream.url() == null || stream.url().isEmpty())
+            throw new IOException("No stream for " + videoId);
 
-        // subrange(uriPositionOffset, CHUNK_LENGTH) mirrors OuterTune exactly.
-        return dataSpec.buildUpon()
-                .setUri(Uri.parse(stream.url()))
-                .setKey(videoId)
-                .setHttpRequestHeaders(headers)
-                .build();
+          Log.d("MusicService", "RESOLVER: fresh fetch for " + videoId);
+          long expireMs = extractExpireMs(stream.url());
+          String ua = stream.userAgent() != null ? stream.userAgent() : "";
+          songUrlCache.put(videoId, new String[]{stream.url(), String.valueOf(expireMs), ua});
 
-      } catch (Exception e) {
-        throw new IOException("Resolve failed for " + videoId + ": " + e.getMessage(), e);
+          Map<String, String> headers = new HashMap<>(dataSpec.httpRequestHeaders);
+          if (!ua.isEmpty()) {
+            headers.put("User-Agent", ua);
+          }
+
+          return dataSpec.buildUpon()
+                  .setUri(Uri.parse(stream.url()))
+                  .setKey(videoId)
+                  .setHttpRequestHeaders(headers)
+                  .build();
+
+        } catch (Exception e) {
+          throw new IOException("Resolve failed for " + videoId + ": " + e.getMessage(), e);
+        }
+      } else if ("resonanceserver".equals(scheme)) {
+        String serverId = uri.getLastPathSegment();
+        if (serverId == null || serverId.isEmpty()) return dataSpec;
+
+        try {
+          String streamUrl = me.ash.resonance.server.ServerRepository.get(this).getStreamUrlBlocking(serverId);
+          return dataSpec.buildUpon()
+                  .setUri(Uri.parse(streamUrl))
+                  .setKey(serverId)
+                  .build();
+        } catch (Exception e) {
+          throw new IOException("Server resolve failed for " + serverId + ": " + e.getMessage(), e);
+        }
       }
+
+      return dataSpec;
     });
   }
 

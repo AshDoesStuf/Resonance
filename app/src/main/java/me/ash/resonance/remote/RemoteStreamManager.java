@@ -18,15 +18,30 @@ import me.ash.resonance.util.NetworkUtils;
 
 public class RemoteStreamManager {
   private static final String TAG = "RemoteStreamManager";
+
+  // How long a dropped web client may stay away before we hand audio back to
+  // the phone speaker. Covers Wi-Fi hiccups and the 1s/2s/4s reconnect backoff.
+  private static final long CLIENT_GRACE_MS = 8000;
+  // Give up on remote mode only after this many reported errors in the window.
+  private static final long ERROR_WINDOW_MS = 30_000;
+  private static final int MAX_ERRORS_IN_WINDOW = 3;
+
   private final Context context;
   private final PlaybackSessionManager playbackManager;
   private final ConnectionManager connectionManager;
   private final Gson gson;
   private final Handler mainHandler = new Handler(Looper.getMainLooper());
-  private final java.util.List<RemoteStreamListener> listeners = new java.util.ArrayList<>();
-  private boolean enabled = false;
-  private boolean logicalIsPlaying = false;
-  private long lastReportedPositionMs = 0;
+  private final java.util.List<RemoteStreamListener> listeners =
+          new java.util.concurrent.CopyOnWriteArrayList<>();
+
+  // Written on the main thread, read from the WebSocket thread and the player.
+  private volatile boolean enabled = false;
+  private volatile boolean logicalIsPlaying = false;
+  private volatile long lastReportedPositionMs = 0;
+  private volatile String currentStreamTrackId = null;
+
+  private int errorCount = 0;
+  private long errorWindowStart = 0;
 
   public RemoteStreamManager(Context context, PlaybackSessionManager playbackManager, ConnectionManager connectionManager, Gson gson) {
     this.context = context.getApplicationContext();
@@ -37,7 +52,7 @@ public class RemoteStreamManager {
 
   public void addListener(RemoteStreamListener listener) {
     if (!listeners.contains(listener)) listeners.add(listener);
-  }
+  }  private final Runnable disconnectFallback = () -> onSetRemoteStreamMode(false);
 
   public void removeListener(RemoteStreamListener listener) {
     listeners.remove(listener);
@@ -55,33 +70,52 @@ public class RemoteStreamManager {
     return lastReportedPositionMs;
   }
 
-  public void onSetRemoteStreamMode(boolean enabled) {
-    if (this.enabled == enabled) return;
-    this.enabled = enabled;
+  public void onSetRemoteStreamMode(boolean enable) {
+    mainHandler.removeCallbacks(disconnectFallback);
+    // The equality check lives inside the posted block so that `enabled` only
+    // flips on the main thread, after we've captured the raw player's state.
+    mainHandler.post(() -> applyMode(enable));
+  }
 
-    mainHandler.post(() -> {
-      MusicService service = MusicService.getInstance();
-      if (service == null) return;
-      Player rawPlayer = service.getRawPlayer();
-      Player forwardingPlayer = service.getPlayer();
+  private void applyMode(boolean enable) {
+    if (this.enabled == enable) return;
 
-      if (enabled) {
-        logicalIsPlaying = forwardingPlayer.isPlaying();
-        rawPlayer.pause();
-        lastReportedPositionMs = forwardingPlayer.getCurrentPosition();
-        broadcastStreamSource(forwardingPlayer.getCurrentMediaItem());
-        preloadNextTrack(forwardingPlayer);
-      } else {
-        rawPlayer.seekTo(lastReportedPositionMs);
-        if (logicalIsPlaying) {
-          rawPlayer.play();
-        } else {
-          rawPlayer.pause();
-        }
+    MusicService service = MusicService.getInstance();
+    if (service == null) return;
+    Player rawPlayer = service.getRawPlayer();
+    Player forwardingPlayer = service.getPlayer();
+
+    if (enable) {
+      // IMPORTANT: read the RAW player here. Once `enabled` is true the
+      // forwarding player's isPlaying()/getCurrentPosition() return our own
+      // (stale) logical values, which is how the position/state got lost.
+      logicalIsPlaying = rawPlayer.getPlayWhenReady()
+              && rawPlayer.getPlaybackState() != Player.STATE_ENDED;
+      lastReportedPositionMs = rawPlayer.getCurrentPosition();
+      rawPlayer.pause();
+
+      synchronized (this) {
+        errorCount = 0;
+        errorWindowStart = 0;
       }
-      broadcastStateUpdate();
-      for (RemoteStreamListener l : listeners) l.onRemoteStreamModeChanged(enabled);
-    });
+
+      this.enabled = true;
+      broadcastStreamSource(rawPlayer.getCurrentMediaItem());
+      preloadNextTrack(forwardingPlayer);
+    } else {
+      this.enabled = false;
+      currentStreamTrackId = null;
+
+      rawPlayer.seekTo(lastReportedPositionMs);
+      if (logicalIsPlaying) {
+        rawPlayer.play();
+      } else {
+        rawPlayer.pause();
+      }
+    }
+
+    broadcastStateUpdate();
+    for (RemoteStreamListener l : listeners) l.onRemoteStreamModeChanged(enable);
   }
 
   public void onRemotePlayPause(boolean play) {
@@ -91,13 +125,41 @@ public class RemoteStreamManager {
   }
 
   public void onRemotePosition(long positionMs) {
+    onRemotePosition(positionMs, null);
+  }
+
+  /**
+   * @param trackId id the browser is currently playing (from REMOTE_POSITION's
+   *                "trackId"). After a Next/Previous the old track keeps
+   *                playing in the browser for a moment; its reports must not
+   *                overwrite the new track's position.
+   */
+  public void onRemotePosition(long positionMs, String trackId) {
+    String current = currentStreamTrackId;
+    if (trackId != null && current != null && !trackId.equals(current)) return;
     this.lastReportedPositionMs = positionMs;
     // The ForwardingPlayer in MusicService will use this value
   }
 
   public void onRemoteStreamError(String error) {
     Log.e(TAG, "Remote stream error: " + error);
-    onSetRemoteStreamMode(false);
+
+    // The browser already retries locally before reporting. Even so, a single
+    // report shouldn't throw away remote mode; only repeated ones should.
+    long now = android.os.SystemClock.elapsedRealtime();
+    boolean giveUp;
+    synchronized (this) {
+      if (now - errorWindowStart > ERROR_WINDOW_MS) {
+        errorWindowStart = now;
+        errorCount = 0;
+      }
+      errorCount++;
+      giveUp = errorCount >= MAX_ERRORS_IN_WINDOW;
+    }
+    if (giveUp) {
+      Log.w(TAG, "Too many remote stream errors, falling back to local playback");
+      onSetRemoteStreamMode(false);
+    }
   }
 
   public void handleTrackChange(MediaItem item) {
@@ -129,15 +191,38 @@ public class RemoteStreamManager {
     }
   }
 
+  /**
+   * Call when the streaming web client's WebSocket drops.
+   */
   public void handleDisconnect() {
     if (enabled) {
-      Log.d(TAG, "Streaming client disconnected, falling back to local playback");
-      onSetRemoteStreamMode(false);
+      Log.d(TAG, "Streaming client disconnected, falling back in " + CLIENT_GRACE_MS + "ms unless it returns");
+      mainHandler.removeCallbacks(disconnectFallback);
+      mainHandler.postDelayed(disconnectFallback, CLIENT_GRACE_MS);
     }
+  }
+
+  /**
+   * Call when a web client (re)connects, right after you send it the CONNECTED
+   * snapshot. Cancels the pending fallback and re-sends the stream sources so
+   * the browser can resume where it left off.
+   */
+  public void handleClientConnected() {
+    mainHandler.removeCallbacks(disconnectFallback);
+    if (!enabled) return;
+    mainHandler.post(() -> {
+      MusicService service = MusicService.getInstance();
+      if (service == null || !enabled) return;
+      broadcastStreamSource(service.getRawPlayer().getCurrentMediaItem());
+      preloadNextTrack(service.getPlayer());
+      broadcastStateUpdate();
+    });
   }
 
   private void broadcastStreamSource(MediaItem item) {
     if (item == null) return;
+
+    currentStreamTrackId = item.mediaId;
 
     String ip = NetworkUtils.getLocalIpAddress();
     String url = "http://" + ip + ":8081/stream/" + item.mediaId;
@@ -166,4 +251,6 @@ public class RemoteStreamManager {
   public interface RemoteStreamListener {
     void onRemoteStreamModeChanged(boolean enabled);
   }
+
+
 }

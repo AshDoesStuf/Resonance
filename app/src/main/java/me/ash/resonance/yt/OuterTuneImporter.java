@@ -1,10 +1,7 @@
 package me.ash.resonance.yt;
 
-import static java.lang.String.valueOf;
-
 import android.content.Context;
 import android.database.Cursor;
-import android.net.Uri;
 import android.provider.MediaStore;
 import android.util.Log;
 
@@ -33,13 +30,17 @@ public class OuterTuneImporter {
    * Queries MediaStore for audio files whose display name contains a YouTube ID
    * in the {@code [xxxxxxxxxxx]} format used by OuterTune.
    */
-  static List<ImportedSong> findCandidates(Context context) {
+  public static List<ImportedSong> findCandidates(Context context) {
     List<ImportedSong> results = new ArrayList<>();
 
     String[] projection = {
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.DISPLAY_NAME,
-            MediaStore.Audio.Media.DATA
+            MediaStore.Audio.Media.DATA,
+            MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.DURATION
     };
 
     try (Cursor cursor = context.getContentResolver().query(
@@ -53,6 +54,10 @@ public class OuterTuneImporter {
 
       int idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID);
       int nameCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME);
+      int titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE);
+      int artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST);
+      int albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM);
+      int durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION);
 
       while (cursor.moveToNext()) {
         String name = cursor.getString(nameCol);
@@ -62,7 +67,14 @@ public class OuterTuneImporter {
         if (m.find()) {
           String videoId = m.group(1);
           long localId = cursor.getLong(idCol);
-          results.add(new ImportedSong(localId, name, videoId));
+          
+          ImportedSong song = new ImportedSong(localId, name, videoId);
+          song.title = cursor.getString(titleCol);
+          song.artist = cursor.getString(artistCol);
+          song.album = cursor.getString(albumCol);
+          song.durationMs = cursor.getLong(durationCol);
+          
+          results.add(song);
           Log.d(TAG, "found: " + name + " → " + videoId);
         }
       }
@@ -73,19 +85,29 @@ public class OuterTuneImporter {
     return results;
   }
 
-  static ImportedSongEntity buildEntity(ImportedSong song) {
-    YtTrack track = song.ytTrack;
+  public static ImportedSongEntity buildEntity(ImportedSong song) {
     ImportedSongEntity entity = new ImportedSongEntity();
     entity.localId = song.localId;
     entity.videoId = song.videoId;
-    entity.title = track.title;
-    entity.artist = track.artist;
-    entity.album = track.albumName != null ? track.albumName : "YouTube Music";
-    entity.thumbnailUrl = track.thumbnailUrl;
-    entity.durationSeconds = track.durationSeconds;
-    entity.duration = String.format("%d:%02d",
-            track.durationSeconds / 60,
-            track.durationSeconds % 60);
+    
+    if (song.ytTrack != null) {
+      YtTrack track = song.ytTrack;
+      entity.title = track.title;
+      entity.artist = track.artist;
+      entity.album = track.albumName != null ? track.albumName : "YouTube Music";
+      entity.thumbnailUrl = track.thumbnailUrl;
+      entity.durationSeconds = track.durationSeconds;
+      entity.duration = track.formattedDuration();
+    } else {
+      // Use MediaStore tags
+      entity.title = song.title != null ? song.title : song.fileName;
+      entity.artist = song.artist != null ? song.artist : "Unknown Artist";
+      entity.album = song.album != null ? song.album : "Unknown Album";
+      entity.durationSeconds = song.durationMs / 1000;
+      entity.duration = String.format("%d:%02d",
+              entity.durationSeconds / 60,
+              entity.durationSeconds % 60);
+    }
     return entity;
   }
 
@@ -96,6 +118,12 @@ public class OuterTuneImporter {
     public final long localId;
     public final String fileName;
     public final String videoId;
+    
+    public String title;
+    public String artist;
+    public String album;
+    public long durationMs;
+
     public YtTrack ytTrack;
 
     public ImportedSong(long localId, String fileName, String videoId) {
@@ -104,8 +132,5 @@ public class OuterTuneImporter {
       this.videoId = videoId;
     }
 
-    public Uri localUri() {
-      return Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, valueOf(localId));
-    }
   }
 }

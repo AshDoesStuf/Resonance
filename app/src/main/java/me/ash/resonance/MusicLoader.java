@@ -15,6 +15,8 @@ import java.util.concurrent.TimeUnit;
 import me.ash.resonance.db.AppDatabase;
 import me.ash.resonance.db.DownloadedSongEntity;
 import me.ash.resonance.db.ImportedSongEntity;
+import me.ash.resonance.db.LocalFileHashDao;
+import me.ash.resonance.db.LocalFileHashEntity;
 import me.ash.resonance.db.RemoteSongEntity;
 import me.ash.resonance.song.Song;
 
@@ -41,7 +43,9 @@ public class MusicLoader {
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.ALBUM_ID
+            MediaStore.Audio.Media.ALBUM_ID,
+            MediaStore.Audio.Media.DATA,
+            MediaStore.Audio.Media.DATE_ADDED
     };
 
     // only get actual music files, not notification sounds etc.
@@ -69,15 +73,18 @@ public class MusicLoader {
       int idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID);
       int artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST);
       int albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM);
+      int dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA);
+      int dateAddedCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED);
 
       while (cursor.moveToNext()) {
         long id = cursor.getLong(idCol);
         if (importedIds.contains(id)) continue;
 
-        String title, artist, album, duration;
+        String title, artist, album, duration, path;
         Uri albumArtUri;
 
         DownloadedSongEntity dl = downloadedMap.get(id);
+        path = cursor.getString(dataCol);
         if (dl != null) {
           // Prefer metadata from our database for downloaded songs
           title = dl.title;
@@ -103,7 +110,12 @@ public class MusicLoader {
         // build a content URI that MediaPlayer can play directly
         Uri uri = Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, String.valueOf(id));
 
-        songs.add(new Song(String.valueOf(id), title, artist, album, duration, uri, albumArtUri));
+        Song s = new Song(String.valueOf(id), title, artist, album, duration, uri, albumArtUri);
+        s.local = true;
+        s.path = path;
+        s.dateAdded = cursor.getLong(dateAddedCol);
+        if (dl != null) s.videoId = dl.videoId;
+        songs.add(s);
       }
 
       cursor.close();
@@ -113,13 +125,15 @@ public class MusicLoader {
     for (ImportedSongEntity e : imported) {
       Uri uri = Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, String.valueOf(e.localId));
       Uri artUri = e.thumbnailUrl != null ? Uri.parse(e.thumbnailUrl) : null;
-      songs.add(new Song(String.valueOf(e.localId), e.title, e.artist, e.album, e.duration, uri, artUri));
+      Song s = new Song(String.valueOf(e.localId), e.title, e.artist, e.album, e.duration, uri, artUri);
+      s.videoId = e.videoId;
+      s.imported = true;
+      songs.add(s);
     }
 
     Set<String> seenIds = new HashSet<>();
     for (Song s : songs) seenIds.add(s.id);
 
-    // Add downloaded songs that might have been missed by MediaStore
     for (DownloadedSongEntity e : downloaded) {
       String sid = String.valueOf(e.mediaStoreId);
       if (seenIds.contains(sid)) continue; // Already added
@@ -127,7 +141,10 @@ public class MusicLoader {
               MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
               sid);
       Uri artUri = e.thumbnailUrl != null ? Uri.parse(e.thumbnailUrl) : null;
-      songs.add(new Song(sid, e.title, e.artist, e.album, e.duration, uri, artUri));
+      Song s = new Song(sid, e.title, e.artist, e.album, e.duration, uri, artUri);
+      s.videoId = e.videoId;
+      s.downloaded = true;
+      songs.add(s);
     }
 
     // Add remote songs (online songs in playlists)
@@ -136,7 +153,55 @@ public class MusicLoader {
       if (seenIds.contains(e.videoId)) continue;
       Uri uri = Uri.parse("ytmusic://" + e.videoId);
       Uri artUri = e.thumbnailUrl != null ? Uri.parse(e.thumbnailUrl) : null;
-      songs.add(new Song(e.videoId, e.title, e.artist, e.album, e.duration, uri, artUri));
+      Song s = new Song(e.videoId, e.title, e.artist, e.album, e.duration, uri, artUri);
+      s.videoId = e.videoId;
+      songs.add(s);
+    }
+
+    // Add server songs
+    List<me.ash.resonance.db.ServerSongEntity> serverSongs = AppDatabase.get(context).serverSongDao().getAll();
+    java.util.Map<String, Song> songsByHash = new java.util.HashMap<>();
+    LocalFileHashDao hashDao = AppDatabase.get(context).localFileHashDao();
+
+    for (Song s : songs) {
+      if (s.local || s.imported || s.downloaded) {
+        try {
+          LocalFileHashEntity hashEntity = hashDao.get(Long.parseLong(s.id));
+          if (hashEntity != null) {
+            s.contentHash = hashEntity.contentHash;
+            songsByHash.put(s.contentHash, s);
+          }
+        } catch (NumberFormatException ignored) {}
+      }
+    }
+
+    for (me.ash.resonance.db.ServerSongEntity e : serverSongs) {
+      if (e.contentHash != null && songsByHash.containsKey(e.contentHash)) {
+        Song s = songsByHash.get(e.contentHash);
+        if (s != null) {
+          s.server = true;
+          s.serverId = e.serverId;
+          // Ensure the local song has the hash even if it wasn't in cache (shouldn't happen if we just checked cache, but good for consistency)
+          s.contentHash = e.contentHash;
+          continue;
+        }
+      }
+
+      if (seenIds.contains(e.serverId)) continue;
+      Uri uri = Uri.parse("resonanceserver://track/" + e.serverId);
+
+      String duration = "0:00";
+      if (e.durationMs != null) {
+        @SuppressLint("DefaultLocale")
+        String d = String.format("%d:%02d", TimeUnit.MILLISECONDS.toMinutes(e.durationMs), TimeUnit.MILLISECONDS.toSeconds(e.durationMs) % 60);
+        duration = d;
+      }
+
+
+      Song s = new Song(e.serverId, e.serverId, e.title, e.artist, e.album, duration, uri, null);
+      s.server = true;
+      s.contentHash = e.contentHash;
+      songs.add(s);
     }
 
     cache = songs;
