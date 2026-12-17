@@ -31,21 +31,21 @@ public class MusicLoader {
   /**
    * Must be called off the main thread.
    */
-  public static List<Song> loadSongs(Context context) {
+  public static synchronized List<Song> loadSongs(Context context) {
     if (cache != null) return cache;
 
     List<Song> songs = new ArrayList<>();
 
     // which columns we want from the MediaStore table
     String[] projection = {
-            MediaStore.Audio.Media.TITLE,
-            MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.ALBUM_ID,
-            MediaStore.Audio.Media.DATA,
-            MediaStore.Audio.Media.DATE_ADDED
+        MediaStore.Audio.Media.TITLE,
+        MediaStore.Audio.Media.DURATION,
+        MediaStore.Audio.Media._ID,
+        MediaStore.Audio.Media.ARTIST,
+        MediaStore.Audio.Media.ALBUM,
+        MediaStore.Audio.Media.ALBUM_ID,
+        MediaStore.Audio.Media.DATA,
+        MediaStore.Audio.Media.DATE_ADDED
     };
 
     // only get actual music files, not notification sounds etc.
@@ -138,8 +138,8 @@ public class MusicLoader {
       String sid = String.valueOf(e.mediaStoreId);
       if (seenIds.contains(sid)) continue; // Already added
       Uri uri = Uri.withAppendedPath(
-              MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-              sid);
+          MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+          sid);
       Uri artUri = e.thumbnailUrl != null ? Uri.parse(e.thumbnailUrl) : null;
       Song s = new Song(sid, e.title, e.artist, e.album, e.duration, uri, artUri);
       s.videoId = e.videoId;
@@ -163,15 +163,19 @@ public class MusicLoader {
     java.util.Map<String, Song> songsByHash = new java.util.HashMap<>();
     LocalFileHashDao hashDao = AppDatabase.get(context).localFileHashDao();
 
+    java.util.Map<Long, LocalFileHashEntity> hashes = new java.util.HashMap<>();
+    for (LocalFileHashEntity h : hashDao.getAll()) hashes.put(h.localId, h);
+
     for (Song s : songs) {
       if (s.local || s.imported || s.downloaded) {
         try {
-          LocalFileHashEntity hashEntity = hashDao.get(Long.parseLong(s.id));
+          LocalFileHashEntity hashEntity = hashes.get(Long.parseLong(s.id));
           if (hashEntity != null) {
             s.contentHash = hashEntity.contentHash;
             songsByHash.put(s.contentHash, s);
           }
-        } catch (NumberFormatException ignored) {}
+        } catch (NumberFormatException ignored) {
+        }
       }
     }
 
@@ -209,21 +213,21 @@ public class MusicLoader {
     // Background enrichment queueing
     me.ash.resonance.metadata.MetadataRepository.get(context).enqueueEnrichmentFor(songs);
 
-    return cache;
+    return songs;
   }
 
   public static List<String> getRecentlyAddedIds(Context context, int limit) {
     List<String> ids = new ArrayList<>();
     String[] projection = {
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.DATE_ADDED
+        MediaStore.Audio.Media._ID,
+        MediaStore.Audio.Media.DATE_ADDED
     };
     String selection = MediaStore.Audio.Media.IS_MUSIC + " != 0";
     String sortOrder = MediaStore.Audio.Media.DATE_ADDED + " DESC";
 
     try (Cursor cursor = context.getContentResolver().query(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            projection, selection, null, sortOrder)) {
+        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+        projection, selection, null, sortOrder)) {
       if (cursor != null) {
         int idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID);
         while (cursor.moveToNext() && ids.size() < limit) {

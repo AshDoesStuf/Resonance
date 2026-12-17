@@ -99,15 +99,16 @@ public class ResonanceDialog {
 
     public Dialog show() {
       Dialog dialog = new Dialog(ctx);
+      me.ash.resonance.ResonanceApp.hideSystemBars(dialog.getWindow());
       View root = LayoutInflater.from(ctx)
-              .inflate(R.layout.dialog_resonance, null);
+          .inflate(R.layout.dialog_resonance, null);
 
       dialog.setContentView(root);
       if (dialog.getWindow() != null) {
         dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         dialog.getWindow().setLayout(
-                (int) (ctx.getResources().getDisplayMetrics().widthPixels * 0.88),
-                ViewGroup.LayoutParams.WRAP_CONTENT
+            (int) (ctx.getResources().getDisplayMetrics().widthPixels * 0.88),
+            ViewGroup.LayoutParams.WRAP_CONTENT
         );
       }
 
@@ -134,10 +135,10 @@ public class ResonanceDialog {
       ListView listView = root.findViewById(R.id.dialogListView);
       if (items != null) {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                ctx,
-                R.layout.item_dialog_list,
-                R.id.dialogListItem,
-                items
+            ctx,
+            R.layout.item_dialog_list,
+            R.id.dialogListItem,
+            items
         );
         listView.setAdapter(adapter);
         listView.setVisibility(View.VISIBLE);
@@ -152,10 +153,10 @@ public class ResonanceDialog {
       if (checkListItems != null) {
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                ctx,
-                R.layout.item_check_dialog_list,
-                R.id.dialogCheckListItem,
-                checkListItems
+            ctx,
+            R.layout.item_check_dialog_list,
+            R.id.dialogCheckListItem,
+            checkListItems
         );
 
         checkListView.setAdapter(adapter);

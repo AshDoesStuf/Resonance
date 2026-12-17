@@ -53,7 +53,7 @@ public class BlurBehindView extends View {
   private Bitmap capturedBackdrop;
   private Canvas captureCanvas;
   private boolean capturing = false;
-
+  private final android.view.ViewTreeObserver.OnScrollChangedListener scrollListener = this::refresh;
   private RenderNode blurNode;
   private int blurNodeW, blurNodeH;
 
@@ -65,6 +65,12 @@ public class BlurBehindView extends View {
   public BlurBehindView(Context context, AttributeSet attrs) {
     super(context, attrs);
     init();
+  }
+
+  @Override
+  protected void onAttachedToWindow() {
+    super.onAttachedToWindow();
+    getViewTreeObserver().addOnScrollChangedListener(scrollListener);
   }
 
   private void init() {
@@ -94,7 +100,7 @@ public class BlurBehindView extends View {
     blurNode = new RenderNode("backdrop_blur");
     blurNode.setPosition(0, 0, w, h);
     blurNode.setRenderEffect(
-            RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
+        RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
     blurNodeW = w;
     blurNodeH = h;
   }
@@ -121,6 +127,7 @@ public class BlurBehindView extends View {
 
   @Override
   protected void onDetachedFromWindow() {
+    getViewTreeObserver().removeOnScrollChangedListener(scrollListener);
     super.onDetachedFromWindow();
     if (capturedBackdrop != null) {
       capturedBackdrop.recycle();
@@ -172,9 +179,9 @@ public class BlurBehindView extends View {
     float dp = getResources().getDisplayMetrics().density;
     float specH = 3f * dp;
     overlayPaint.setShader(new LinearGradient(
-            0, 0, 0, specH,
-            0x20FFFFFF, 0x00FFFFFF,
-            Shader.TileMode.CLAMP
+        0, 0, 0, specH,
+        0x20FFFFFF, 0x00FFFFFF,
+        Shader.TileMode.CLAMP
     ));
     canvas.drawRect(0, 0, w, specH, overlayPaint);
 
@@ -191,8 +198,8 @@ public class BlurBehindView extends View {
     int bh = h + 2 * pad;
 
     if (capturedBackdrop == null
-            || capturedBackdrop.getWidth() != bw
-            || capturedBackdrop.getHeight() != bh) {
+        || capturedBackdrop.getWidth() != bw
+        || capturedBackdrop.getHeight() != bh) {
       if (capturedBackdrop != null) capturedBackdrop.recycle();
       capturedBackdrop = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
       captureCanvas = new Canvas(capturedBackdrop);
@@ -200,7 +207,6 @@ public class BlurBehindView extends View {
     capturedBackdrop.eraseColor(Color.TRANSPARENT);
     try {
       capturing = true;
-      setVisibility(INVISIBLE);
       int[] rootPos = new int[2], myPos = new int[2];
       root.getLocationOnScreen(rootPos);
       getLocationOnScreen(myPos);
@@ -210,7 +216,6 @@ public class BlurBehindView extends View {
       root.draw(captureCanvas);
       captureCanvas.restore();
     } finally {
-      setVisibility(VISIBLE);
       capturing = false;
     }
   }
@@ -224,7 +229,7 @@ public class BlurBehindView extends View {
     float r = 0f;
     try {
       java.lang.reflect.Method m =
-              android.graphics.Outline.class.getDeclaredMethod("getRadius");
+          android.graphics.Outline.class.getDeclaredMethod("getRadius");
       m.setAccessible(true);
       Object val = m.invoke(tmp);
       if (val instanceof Float) r = (Float) val;

@@ -24,7 +24,6 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import me.ash.resonance.R;
@@ -49,26 +48,28 @@ public class BackupWorker extends Worker {
     this.ioExecutor = Executors.newFixedThreadPool(4);
   }
 
+  public static void forgetLastBackup(Context context) {
+    context.getSharedPreferences("backup_state", Context.MODE_PRIVATE).edit().clear().apply();
+  }
+
   @NonNull
   @Override
   public Result doWork() {
-    Log.d(TAG, "Starting backup work");
-    String initialStatus = "Starting local backup...";
-    setForegroundAsync(createForegroundInfo(initialStatus));
-    setProgressAsync(new Data.Builder().putString("status", initialStatus).build());
-
-    if (!ServerRepository.get(getApplicationContext()).isConfigured()) {
-      Log.d(TAG, "Server not configured, skipping backup");
-      return Result.success();
-    }
+    if (!repository.isConfigured()) return Result.success();
     try {
       List<LocalSongInfo> localSongs = scanLocalSongs();
-      Log.d(TAG, "Scanned " + localSongs.size() + " local songs");
-      String scannedStatus = "Scanned " + localSongs.size() + " songs";
-      setForegroundAsync(createForegroundInfo(scannedStatus));
-      setProgressAsync(new Data.Builder().putString("status", scannedStatus).build());
+      android.content.SharedPreferences prefs =
+          getApplicationContext().getSharedPreferences("backup_state", Context.MODE_PRIVATE);
+      long signature = signatureOf(localSongs);
+      if (signature == prefs.getLong("signature", 0)) return Result.success();
 
+      setForegroundAsync(createForegroundInfo("Starting local backup..."));
       processSongs(localSongs);
+
+      // Only remember this state if every song actually made it through
+      boolean allHashed = true;
+      for (LocalSongInfo s : localSongs) allHashed &= s.contentHash != null;
+      if (!isStopped() && allHashed) prefs.edit().putLong("signature", signature).apply();
 
       setProgressAsync(new Data.Builder().putString("status", "Backup complete").build());
       me.ash.resonance.MusicLoader.invalidate();
@@ -81,19 +82,24 @@ public class BackupWorker extends Worker {
       return Result.retry();
     } finally {
       ioExecutor.shutdown();
-      try {
-        ioExecutor.awaitTermination(1, TimeUnit.MINUTES);
-      } catch (InterruptedException ignored) {
-      }
     }
+  }
+
+  private long signatureOf(List<LocalSongInfo> songs) {
+    long signature = songs.size() + 1;
+    for (LocalSongInfo s : songs) {
+      signature += java.util.Objects.hash(s.localId, s.size, s.dateModified,
+          s.title, s.artist, s.album, s.videoId);
+    }
+    return signature;
   }
 
   private void updateProgress(String status, int current, int total) {
     Data data = new Data.Builder()
-            .putString("status", status)
-            .putInt("current", current)
-            .putInt("total", total)
-            .build();
+        .putString("status", status)
+        .putInt("current", current)
+        .putInt("total", total)
+        .build();
     setProgressAsync(data);
     setForegroundAsync(createForegroundInfo(status));
   }
@@ -153,8 +159,8 @@ public class BackupWorker extends Worker {
       try {
         ServerRepository.MetadataUpdateResponse res = repository.updateMetadata(chunk);
         Log.d(TAG, "Metadata sync: updated=" + res.tracksUpdated
-                + " skipped=" + res.tracksSkipped
-                + " artworkCached=" + res.artworkCached);
+            + " skipped=" + res.tracksSkipped
+            + " artworkCached=" + res.artworkCached);
       } catch (Exception e) {
         Log.e(TAG, "videoId metadata sync failed for batch", e);
       }
@@ -241,7 +247,7 @@ public class BackupWorker extends Worker {
       extension = getExtensionFromMime(song.mimeType);
     }
     ServerRepository.CreateUploadResponse createRes = repository.createUpload(
-            song.contentHash, song.size, song.mimeType, song.title, song.artist, song.album, song.videoId, extension);
+        song.contentHash, song.size, song.mimeType, song.title, song.artist, song.album, song.videoId, extension);
 
     if (createRes.dedupHit) {
       saveServerMapping(song, createRes.trackId);
@@ -344,12 +350,12 @@ public class BackupWorker extends Worker {
     Context context = getApplicationContext();
 
     Notification notification = new NotificationCompat.Builder(context, "sync_channel")
-            .setContentTitle("Library Sync")
-            .setTicker("Library Sync")
-            .setContentText(progress)
-            .setSmallIcon(R.drawable.ic_music_note) // Use a valid icon
-            .setOngoing(true)
-            .build();
+        .setContentTitle("Library Sync")
+        .setTicker("Library Sync")
+        .setContentText(progress)
+        .setSmallIcon(R.drawable.ic_music_note) // Use a valid icon
+        .setOngoing(true)
+        .build();
 
     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
       return new ForegroundInfo(1002, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
@@ -372,18 +378,18 @@ public class BackupWorker extends Worker {
     }
 
     String[] projection = {
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.SIZE,
-            MediaStore.Audio.Media.DATE_MODIFIED,
-            MediaStore.Audio.Media.TITLE,
-            MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.MIME_TYPE,
-            MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DISPLAY_NAME
+        MediaStore.Audio.Media._ID,
+        MediaStore.Audio.Media.SIZE,
+        MediaStore.Audio.Media.DATE_MODIFIED,
+        MediaStore.Audio.Media.TITLE,
+        MediaStore.Audio.Media.ARTIST,
+        MediaStore.Audio.Media.ALBUM,
+        MediaStore.Audio.Media.MIME_TYPE,
+        MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DISPLAY_NAME
     };
     String selection = MediaStore.Audio.Media.IS_MUSIC + " != 0";
     try (Cursor cursor = getApplicationContext().getContentResolver().query(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, selection, null, null)) {
+        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, selection, null, null)) {
       if (cursor != null) {
         int idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID);
         int sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE);

@@ -181,4 +181,7 @@
 
   <include layout="@layout/mini_player" />
 
+  <!-- Multi-select action bar (hidden until something is selected) -->
+  <include layout="@layout/view_selection_bar" />
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

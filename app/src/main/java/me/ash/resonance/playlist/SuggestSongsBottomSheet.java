@@ -1,5 +1,6 @@
 package me.ash.resonance.playlist;
 
+import android.app.Dialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -90,6 +91,12 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
 
+
+  @Override
+  public int getTheme() {
+    return R.style.Theme_Resonance;
+  }
+
   @Nullable
   @Override
   public View onCreateView(@NonNull LayoutInflater inflater,
@@ -123,6 +130,13 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
 
     setState(State.LOADING);
     loadSuggestions();
+  }
+
+  @NonNull
+  @Override
+  public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
+
+    return super.onCreateDialog(savedInstanceState);
   }
 
   // ── State machine ─────────────────────────────────────────────────────────

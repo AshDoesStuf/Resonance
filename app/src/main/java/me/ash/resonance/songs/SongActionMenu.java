@@ -34,6 +34,7 @@ public class SongActionMenu {
 
   public static void show(Context ctx, MediaItem song, SongContext context, ActionHandler handler) {
     BottomSheetDialog sheet = new BottomSheetDialog(ctx, R.style.BottomSheetStyle);
+    me.ash.resonance.ResonanceApp.hideSystemBars(sheet.getWindow());
     LayoutInflater inflater = LayoutInflater.from(sheet.getContext());
     View root = inflater.inflate(R.layout.bottom_sheet_song_actions, null);
     sheet.setContentView(root);

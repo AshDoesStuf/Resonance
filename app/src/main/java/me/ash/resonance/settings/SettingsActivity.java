@@ -228,9 +228,9 @@ public class SettingsActivity extends AppCompatActivity {
           for (int i = 0; i < labels.length; i++) {
             labels[i] = missing.get(i).name + " (" + missing.get(i).trackCount + " songs)";
           }
-          new androidx.appcompat.app.AlertDialog.Builder(this)
+          new me.ash.resonance.ui.ResonanceDialog.Builder(this)
               .setTitle("Restore playlists")
-              .setMultiChoiceItems(labels, checked, (d, i, on) -> checked[i] = on)
+              .setCheckListItems(labels, null, (d, i) -> checked[i] = !checked[i])
               .setNegativeButton("Cancel", null)
               .setPositiveButton("Restore", (d, w) -> restore(missing, checked))
               .show();
@@ -614,6 +614,7 @@ public class SettingsActivity extends AppCompatActivity {
           runOnUiThread(() -> {
             tvServerStatus.setText("Connected & Logged in");
             btnServerSync.setVisibility(View.VISIBLE);
+            me.ash.resonance.server.BackupWorker.forgetLastBackup(SettingsActivity.this);
             repository.sync();
           });
         }
@@ -628,6 +629,7 @@ public class SettingsActivity extends AppCompatActivity {
     });
 
     btnServerSync.setOnClickListener(v -> {
+      me.ash.resonance.server.BackupWorker.forgetLastBackup(this);
       repository.sync();
       me.ash.resonance.playlist.PlaylistSyncWorker.forceSync(this);
     });

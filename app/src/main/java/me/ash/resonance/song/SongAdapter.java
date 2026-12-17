@@ -64,15 +64,15 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
       Context ctx = holderContext;
       if (ctx instanceof androidx.fragment.app.FragmentActivity) {
         PlaylistPickerSheet.newInstance(song.mediaId)
-                .show(((androidx.fragment.app.FragmentActivity) ctx).getSupportFragmentManager(),
-                        PlaylistPickerSheet.TAG);
+            .show(((androidx.fragment.app.FragmentActivity) ctx).getSupportFragmentManager(),
+                PlaylistPickerSheet.TAG);
       }
     }
 
     @Override
     public void onGoToArtist(MediaItem song) {
       String artistName = song.mediaMetadata.artist != null ?
-              song.mediaMetadata.artist.toString() : "Unknown";
+          song.mediaMetadata.artist.toString() : "Unknown";
       Context ctx = holderContext;
       ctx.startActivity(ArtistDetailActivity.createIntent(ctx, null, artistName, null));
     }
@@ -80,11 +80,11 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
     @Override
     public void onGoToAlbum(MediaItem song) {
       String albumTitle = song.mediaMetadata.albumTitle != null ?
-              song.mediaMetadata.albumTitle.toString() : "Unknown";
+          song.mediaMetadata.albumTitle.toString() : "Unknown";
       String artistName = song.mediaMetadata.artist != null ?
-              song.mediaMetadata.artist.toString() : "Unknown";
+          song.mediaMetadata.artist.toString() : "Unknown";
       String artUrl = song.mediaMetadata.artworkUri != null ?
-              song.mediaMetadata.artworkUri.toString() : null;
+          song.mediaMetadata.artworkUri.toString() : null;
 
       Context ctx = holderContext;
       ctx.startActivity(AlbumDetailActivity.createIntent(ctx, null, albumTitle, artistName, artUrl));
@@ -173,7 +173,7 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
   @Override
   public SongViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
     View view = LayoutInflater.from(parent.getContext())
-            .inflate(R.layout.item_song, parent, false);
+        .inflate(R.layout.item_song, parent, false);
     return new SongViewHolder(view);
   }
 
@@ -184,16 +184,16 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
     this.holderContext = holder.itemView.getContext();
 
     MediaMetadata metadata = new MediaMetadata.Builder()
-            .setTitle(song.title)
-            .setArtist(song.artist)
-            .setAlbumTitle(song.album)
-            .setArtworkUri(song.albumArtUri)
-            .build();
+        .setTitle(song.title)
+        .setArtist(song.artist)
+        .setAlbumTitle(song.album)
+        .setArtworkUri(song.albumArtUri)
+        .build();
     MediaItem item = new MediaItem.Builder()
-            .setUri(song.uri)
-            .setMediaId(String.valueOf(song.id))
-            .setMediaMetadata(metadata)
-            .build();
+        .setUri(song.uri)
+        .setMediaId(String.valueOf(song.id))
+        .setMediaMetadata(metadata)
+        .build();
 
     SongRowBinder.Views v = new SongRowBinder.Views();
     v.ivArt = holder.ivAlbumArt;
@@ -215,7 +215,7 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
       holder.btnMore.setVisibility(View.VISIBLE);
       holder.itemView.setOnClickListener(vClick -> listener.onSongClick(song));
       holder.btnMore.setOnClickListener(vMenu ->
-              SongActionMenu.show(holder.itemView.getContext(), item, SongContext.library(), actionHandler));
+          SongActionMenu.show(holder.itemView.getContext(), item, SongContext.library(), actionHandler));
     }
   }
 
@@ -231,48 +231,48 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
 
     // Build options dynamically so we can conditionally include navigation items
     String[] options = {
-            "Play Next",
-            "Add to Queue",
-            "Add to Playlist",
-            "Favourite",
-            "Go to Artist",
-            "Go to Album"
+        "Play Next",
+        "Add to Queue",
+        "Add to Playlist",
+        "Favourite",
+        "Go to Artist",
+        "Go to Album"
     };
 
     new ResonanceDialog.Builder(ctx)
-            .setTitle(song.title)
-            .setItems(options, (dialog, which) -> {
-              switch (which) {
-                case 0: // Play Next
-                  if (onPlayNext != null) onPlayNext.accept(song);
-                  break;
-                case 1: // Add to Queue
-                  if (onAddToQueue != null) onAddToQueue.accept(song);
-                  break;
-                case 2: // Add to Playlist
-                  if (ctx instanceof androidx.fragment.app.FragmentActivity) {
-                    me.ash.resonance.playlist.PlaylistPickerSheet
-                            .newInstance(mediaId)
-                            .show(((androidx.fragment.app.FragmentActivity) ctx)
-                                            .getSupportFragmentManager(),
-                                    me.ash.resonance.playlist.PlaylistPickerSheet.TAG);
-                  }
-                  break;
-                case 3: // Favourite toggle
-                  boolean nowFav = PlaylistManager.get(ctx).toggleFavourite(mediaId);
-                  Toast.makeText(ctx,
-                          nowFav ? "Added to Liked Songs" : "Removed from Liked Songs",
-                          Toast.LENGTH_SHORT).show();
-                  break;
-                case 4: // Go to Artist
-                  if (onGoToArtist != null) onGoToArtist.accept(song);
-                  break;
-                case 5: // Go to Album
-                  if (onGoToAlbum != null) onGoToAlbum.accept(song);
-                  break;
+        .setTitle(song.title)
+        .setItems(options, (dialog, which) -> {
+          switch (which) {
+            case 0: // Play Next
+              if (onPlayNext != null) onPlayNext.accept(song);
+              break;
+            case 1: // Add to Queue
+              if (onAddToQueue != null) onAddToQueue.accept(song);
+              break;
+            case 2: // Add to Playlist
+              if (ctx instanceof androidx.fragment.app.FragmentActivity) {
+                me.ash.resonance.playlist.PlaylistPickerSheet
+                    .newInstance(mediaId)
+                    .show(((androidx.fragment.app.FragmentActivity) ctx)
+                            .getSupportFragmentManager(),
+                        me.ash.resonance.playlist.PlaylistPickerSheet.TAG);
               }
-            })
-            .show();
+              break;
+            case 3: // Favourite toggle
+              boolean nowFav = PlaylistManager.get(ctx).toggleFavourite(mediaId);
+              Toast.makeText(ctx,
+                  nowFav ? "Added to Liked Songs" : "Removed from Liked Songs",
+                  Toast.LENGTH_SHORT).show();
+              break;
+            case 4: // Go to Artist
+              if (onGoToArtist != null) onGoToArtist.accept(song);
+              break;
+            case 5: // Go to Album
+              if (onGoToAlbum != null) onGoToAlbum.accept(song);
+              break;
+          }
+        })
+        .show();
   }
 
   @Override
@@ -283,8 +283,8 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
   public void update(List<Song> newSongs) {
     List<Song> oldSongs = new ArrayList<>(songs);
     List<Song> incoming = newSongs == null
-            ? Collections.emptyList()
-            : new ArrayList<>(newSongs);
+        ? Collections.emptyList()
+        : new ArrayList<>(newSongs);
 
     DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
       @Override
@@ -299,7 +299,7 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
 
       @Override
       public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
-        return oldSongs.get(oldItemPosition).id == incoming.get(newItemPosition).id;
+        return Objects.equals(oldSongs.get(oldItemPosition).id, incoming.get(newItemPosition).id);
       }
 
       @Override
@@ -307,10 +307,10 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
         Song oldSong = oldSongs.get(oldItemPosition);
         Song newSong = incoming.get(newItemPosition);
         return Objects.equals(oldSong.title, newSong.title)
-                && Objects.equals(oldSong.artist, newSong.artist)
-                && Objects.equals(oldSong.duration, newSong.duration)
-                && Objects.equals(oldSong.uri, newSong.uri)
-                && Objects.equals(oldSong.albumArtUri, newSong.albumArtUri);
+            && Objects.equals(oldSong.artist, newSong.artist)
+            && Objects.equals(oldSong.duration, newSong.duration)
+            && Objects.equals(oldSong.uri, newSong.uri)
+            && Objects.equals(oldSong.albumArtUri, newSong.albumArtUri);
       }
     });
 

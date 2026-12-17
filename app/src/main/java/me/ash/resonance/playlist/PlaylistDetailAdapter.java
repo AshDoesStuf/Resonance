@@ -33,10 +33,16 @@ public class PlaylistDetailAdapter extends RecyclerView.Adapter<PlaylistDetailAd
 
   private final List<Song> songs;
   private final OnSongClick onPlay, onRemove;
+  // ── Multi-select / reorder state ──────────────────────────────────────────
+  private final java.util.Set<String> selectedIds = new java.util.HashSet<>();
   private String playlistName;
   private androidx.media3.session.MediaController controller;
   private int playingIdx = -1;
-
+  private boolean selectionMode = false;
+  private boolean reorderEnabled = false;
+  private OnSelectionChanged selectionListener;
+  private OnStartDrag dragListener;
+  private android.content.Context hContext;
   private final SongActionMenu.ActionHandler actionHandler = new SongActionMenu.ActionHandler() {
     @Override
     public void onPlayNext(MediaItem song) {
@@ -53,8 +59,8 @@ public class PlaylistDetailAdapter extends RecyclerView.Adapter<PlaylistDetailAd
       if (song.mediaId == null) return;
       if (hContext instanceof androidx.fragment.app.FragmentActivity) {
         PlaylistPickerSheet.newInstance(song.mediaId)
-                .show(((androidx.fragment.app.FragmentActivity) hContext).getSupportFragmentManager(),
-                        PlaylistPickerSheet.TAG);
+            .show(((androidx.fragment.app.FragmentActivity) hContext).getSupportFragmentManager(),
+                PlaylistPickerSheet.TAG);
       }
     }
 
@@ -96,18 +102,32 @@ public class PlaylistDetailAdapter extends RecyclerView.Adapter<PlaylistDetailAd
     }
 
     @Override
-    public void onRemoveFromQueue(MediaItem song, int index) {}
+    public void onRemoveFromQueue(MediaItem song, int index) {
+    }
 
     @Override
-    public void onRemoveDownload(MediaItem song) {}
+    public void onRemoveDownload(MediaItem song) {
+    }
   };
-
-  private android.content.Context hContext;
 
   public PlaylistDetailAdapter(List<Song> songs, OnSongClick onPlay, OnSongClick onRemove) {
     this.songs = songs;
     this.onPlay = onPlay;
     this.onRemove = onRemove;
+  }
+
+  public static MediaItem toMediaItem(Song s) {
+    MediaMetadata metadata = new MediaMetadata.Builder()
+        .setTitle(s.title)
+        .setArtist(s.artist)
+        .setAlbumTitle(s.album)
+        .setArtworkUri(s.albumArtUri)
+        .build();
+    return new MediaItem.Builder()
+        .setUri(s.uri)
+        .setMediaId(s.id)
+        .setMediaMetadata(metadata)
+        .build();
   }
 
   public void setPlaylistName(String name) {
@@ -116,6 +136,46 @@ public class PlaylistDetailAdapter extends RecyclerView.Adapter<PlaylistDetailAd
 
   public void setController(androidx.media3.session.MediaController controller) {
     this.controller = controller;
+  }
+
+  public void setReorderEnabled(boolean enabled) {
+    this.reorderEnabled = enabled;
+    notifyDataSetChanged();
+  }
+
+  public void setOnSelectionChangedListener(OnSelectionChanged listener) {
+    this.selectionListener = listener;
+  }
+
+  public void setOnStartDragListener(OnStartDrag listener) {
+    this.dragListener = listener;
+  }
+
+  public boolean isSelectionMode() {
+    return selectionMode;
+  }
+
+  /**
+   * Selected songs, in list order.
+   */
+  public List<Song> getSelectedSongs() {
+    List<Song> out = new ArrayList<>();
+    for (Song s : songs) if (selectedIds.contains(s.id)) out.add(s);
+    return out;
+  }
+
+  public void clearSelection() {
+    selectionMode = false;
+    selectedIds.clear();
+    notifyDataSetChanged();
+    if (selectionListener != null) selectionListener.onSelectionChanged(0);
+  }
+
+  private void toggleSelection(String id) {
+    if (!selectedIds.remove(id)) selectedIds.add(id);
+    if (selectedIds.isEmpty()) selectionMode = false;
+    notifyDataSetChanged();
+    if (selectionListener != null) selectionListener.onSelectionChanged(selectedIds.size());
   }
 
   public int getPlayingIdx() {
@@ -133,7 +193,7 @@ public class PlaylistDetailAdapter extends RecyclerView.Adapter<PlaylistDetailAd
   @Override
   public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
     View v = LayoutInflater.from(parent.getContext())
-            .inflate(R.layout.item_playlist_song, parent, false);
+        .inflate(R.layout.item_playlist_song, parent, false);
     return new VH(v);
   }
 
@@ -145,16 +205,16 @@ public class PlaylistDetailAdapter extends RecyclerView.Adapter<PlaylistDetailAd
     boolean isPlaying = (position == playingIdx);
 
     MediaMetadata metadata = new MediaMetadata.Builder()
-            .setTitle(s.title)
-            .setArtist(s.artist)
-            .setAlbumTitle(s.album)
-            .setArtworkUri(s.albumArtUri)
-            .build();
+        .setTitle(s.title)
+        .setArtist(s.artist)
+        .setAlbumTitle(s.album)
+        .setArtworkUri(s.albumArtUri)
+        .build();
     MediaItem item = new MediaItem.Builder()
-            .setUri(s.uri)
-            .setMediaId(s.id)
-            .setMediaMetadata(metadata)
-            .build();
+        .setUri(s.uri)
+        .setMediaId(s.id)
+        .setMediaMetadata(metadata)
+        .build();
 
     SongRowBinder.Views v = new SongRowBinder.Views();
     v.ivArt = h.ivArt;
@@ -166,9 +226,29 @@ public class PlaylistDetailAdapter extends RecyclerView.Adapter<PlaylistDetailAd
 
     SongRowBinder.bind(v, item, isPlaying, false, null, null, null);
 
-    h.itemView.setOnClickListener(vClick -> onPlay.on(s));
+    // ── Selection mode UI ────────────────────────────────────────────────
+    h.cbSelect.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
+    h.cbSelect.setChecked(selectedIds.contains(s.id));
+    h.btnOverflow.setVisibility(selectionMode ? View.GONE : View.VISIBLE);
+    h.ivDragHandle.setVisibility(!selectionMode && reorderEnabled ? View.VISIBLE : View.GONE);
+    h.ivDragHandle.setOnTouchListener((view, ev) -> {
+      if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && dragListener != null) {
+        dragListener.onStartDrag(h);
+      }
+      return false;
+    });
+
+    h.itemView.setOnClickListener(vClick -> {
+      if (selectionMode) toggleSelection(s.id);
+      else onPlay.on(s);
+    });
+    h.itemView.setOnLongClickListener(vLong -> {
+      selectionMode = true;
+      toggleSelection(s.id);
+      return true;
+    });
     h.btnOverflow.setOnClickListener(vMenu ->
-            SongActionMenu.show(hContext, item, SongContext.playlist(playlistName), actionHandler));
+        SongActionMenu.show(hContext, item, SongContext.playlist(playlistName), actionHandler));
   }
 
   @Override
@@ -193,7 +273,7 @@ public class PlaylistDetailAdapter extends RecyclerView.Adapter<PlaylistDetailAd
 
       @Override
       public boolean areItemsTheSame(int oldPos, int newPos) {
-        return oldSongs.get(oldPos).id == incoming.get(newPos).id;
+        return Objects.equals(oldSongs.get(oldPos).id, incoming.get(newPos).id);
       }
 
       @Override
@@ -201,9 +281,9 @@ public class PlaylistDetailAdapter extends RecyclerView.Adapter<PlaylistDetailAd
         Song a = oldSongs.get(oldPos);
         Song b = incoming.get(newPos);
         return Objects.equals(a.title, b.title)
-                && Objects.equals(a.artist, b.artist)
-                && Objects.equals(a.duration, b.duration)
-                && Objects.equals(a.albumArtUri, b.albumArtUri);
+            && Objects.equals(a.artist, b.artist)
+            && Objects.equals(a.duration, b.duration)
+            && Objects.equals(a.albumArtUri, b.albumArtUri);
       }
     });
 
@@ -223,13 +303,25 @@ public class PlaylistDetailAdapter extends RecyclerView.Adapter<PlaylistDetailAd
     void on(Song song);
   }
 
+  public interface OnSelectionChanged {
+    void onSelectionChanged(int count);
+  }
+
+  public interface OnStartDrag {
+    void onStartDrag(RecyclerView.ViewHolder holder);
+  }
+
   static class VH extends RecyclerView.ViewHolder {
     ImageView ivArt;
     TextView tvTitle, tvArtist;
     ImageButton btnOverflow;
+    ImageView ivDragHandle;
+    android.widget.CheckBox cbSelect;
 
     VH(@NonNull View v) {
       super(v);
+      ivDragHandle = v.findViewById(R.id.ivPlaylistDragHandle);
+      cbSelect = v.findViewById(R.id.cbPlaylistSelect);
       ivArt = v.findViewById(R.id.ivPlaylistSongArt);
       tvTitle = v.findViewById(R.id.tvPlaylistSongTitle);
       tvArtist = v.findViewById(R.id.tvPlaylistSongArtist);

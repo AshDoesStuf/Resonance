@@ -8,6 +8,7 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -31,17 +32,21 @@ import me.ash.resonance.R;
 import me.ash.resonance.queue.QueueManager;
 import me.ash.resonance.song.Song;
 import me.ash.resonance.song.SongSelectionActivity;
+import me.ash.resonance.songs.SelectionBar;
 import me.ash.resonance.ui.BaseDetailActivity;
+import me.ash.resonance.ui.ResonanceDialog;
 import me.ash.resonance.yt.YtTrack;
 
 public class PlaylistDetailActivity extends BaseDetailActivity
-        implements SuggestSongsBottomSheet.OnSuggestionsAddedListener {
+    implements SuggestSongsBottomSheet.OnSuggestionsAddedListener {
 
   public static final String TAG = "PlaylistDetailSheet";
   private static final String ARG_NAME = "playlist_name";
   private static final String LIKED = "__liked__";
 
   private ItemTouchHelper touchHelper;
+  private SelectionBar selectionBar;
+  private OnBackPressedCallback selectionBackCallback;
   private PlaylistDetailAdapter adapter;
   private List<Song> playlistSongs; // sorted or current view list
   private final Player.Listener playerListener = new Player.Listener() {
@@ -171,28 +176,28 @@ public class PlaylistDetailActivity extends BaseDetailActivity
     super.onCreate(savedInstanceState);
 
     selectionLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-              if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                ArrayList<String> selectedIds = result.getData().getStringArrayListExtra(SongSelectionActivity.EXTRA_SELECTED_IDS);
-                if (selectedIds != null && !selectedIds.isEmpty()) {
-                  PlaylistManager.get(this).appendSongsToPlaylist(playlistName, selectedIds);
-                  onSuggestionsAdded(null); // triggers refresh
-                }
-              }
+        new ActivityResultContracts.StartActivityForResult(),
+        result -> {
+          if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+            ArrayList<String> selectedIds = result.getData().getStringArrayListExtra(SongSelectionActivity.EXTRA_SELECTED_IDS);
+            if (selectedIds != null && !selectedIds.isEmpty()) {
+              PlaylistManager.get(this).appendSongsToPlaylist(playlistName, selectedIds);
+              onSuggestionsAdded(null); // triggers refresh
             }
+          }
+        }
     );
 
     exportLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-              if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                android.net.Uri uri = result.getData().getData();
-                if (uri != null) {
-                  writeM3UToUri(uri);
-                }
-              }
+        new ActivityResultContracts.StartActivityForResult(),
+        result -> {
+          if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+            android.net.Uri uri = result.getData().getData();
+            if (uri != null) {
+              writeM3UToUri(uri);
             }
+          }
+        }
     );
 
     String name = getIntent().getExtras().getString(ARG_NAME, "");
@@ -257,7 +262,7 @@ public class PlaylistDetailActivity extends BaseDetailActivity
           } else if (itemId == 1) {
             if (playlistSongs != null) {
               new SuggestSongsBottomSheet(playlistSongs, playlistName)
-                      .show(getSupportFragmentManager(), "suggest");
+                  .show(getSupportFragmentManager(), "suggest");
             }
           } else if (itemId == 2) {
             PlaylistManager.get(this).duplicatePlaylist(name);
@@ -338,25 +343,27 @@ public class PlaylistDetailActivity extends BaseDetailActivity
     updateHeader(songs);
 
     adapter = new PlaylistDetailAdapter(songs, song -> playSong(playlistSongs, song),
-            song -> {
-              String id = String.valueOf(song.id);
+        song -> {
+          String id = String.valueOf(song.id);
 
-              if (isLiked) {
-                PlaylistManager.get(this).toggleFavourite(id);
-              } else {
-                PlaylistManager.get(this).removeFromPlaylist(playlistName, id);
-              }
+          if (isLiked) {
+            PlaylistManager.get(this).toggleFavourite(id);
+          } else {
+            PlaylistManager.get(this).removeFromPlaylist(playlistName, id);
+          }
 
-              List<Song> updated = new ArrayList<>(playlistSongs);
-              updated.remove(song);
-              playlistSongs = updated;                                    // reassign
-              if (originalOrderSongs != null) originalOrderSongs.remove(song);
+          List<Song> updated = new ArrayList<>(playlistSongs);
+          updated.remove(song);
+          playlistSongs = updated;                                    // reassign
+          if (originalOrderSongs != null) originalOrderSongs.remove(song);
 
-              updateHeader(playlistSongs);
-              adapter.updateSongs(playlistSongs);
-            });
+          updateHeader(playlistSongs);
+          adapter.updateSongs(playlistSongs);
+        });
     adapter.setPlaylistName(playlistName);
     if (controller != null) adapter.setController(controller);
+    adapter.setReorderEnabled(!isLiked);
+    setupSelection();
 
     rv.setAdapter(adapter);
     updatePlayingIndex();
@@ -393,12 +400,122 @@ public class PlaylistDetailActivity extends BaseDetailActivity
         }
 
         @Override
+        public boolean isLongPressDragEnabled() {
+          return false; // long-press selects; dragging starts from the handle
+        }
+
+        @Override
         public void onSwiped(@NonNull RecyclerView.ViewHolder vh, int dir) {
         }
       });
 
       touchHelper.attachToRecyclerView(rv);
+      adapter.setOnStartDragListener(vh -> touchHelper.startDrag(vh));
     }
+  }
+
+  // ── Multi-select ──────────────────────────────────────────────────────────
+
+  private void setupSelection() {
+    View barView = findViewById(R.id.selectionBar);
+    if (barView == null) return;
+
+    selectionBar = new SelectionBar(barView, new SelectionBar.Actions() {
+      @Override
+      public void onClose() {
+        adapter.clearSelection();
+      }
+
+      @Override
+      public void onAddToPlaylist() {
+        showBulkAddToPlaylist();
+      }
+
+      @Override
+      public void onAddToQueue() {
+        bulkAddToQueue();
+      }
+
+      @Override
+      public void onRemove() {
+        bulkRemove();
+      }
+    });
+
+    // Back exits selection mode first, instead of closing the screen
+    if (selectionBackCallback == null) {
+      selectionBackCallback = new OnBackPressedCallback(false) {
+        @Override
+        public void handleOnBackPressed() {
+          if (adapter != null) adapter.clearSelection();
+        }
+      };
+      getOnBackPressedDispatcher().addCallback(this, selectionBackCallback);
+    }
+
+    adapter.setOnSelectionChangedListener(count -> {
+      selectionBar.setCount(count);
+      selectionBackCallback.setEnabled(count > 0);
+    });
+  }
+
+  private void bulkAddToQueue() {
+    List<Song> selected = adapter.getSelectedSongs();
+    if (controller == null || selected.isEmpty()) return;
+
+    for (Song s : selected) {
+      QueueManager.get().addToQueue(controller, PlaylistDetailAdapter.toMediaItem(s));
+    }
+    Toast.makeText(this, "Added " + selected.size() + " songs to queue", Toast.LENGTH_SHORT).show();
+    adapter.clearSelection();
+  }
+
+  private void showBulkAddToPlaylist() {
+    List<String> names = new ArrayList<>();
+    for (String name : PlaylistManager.get(this).getAllPlaylists().keySet()) {
+      if (!name.startsWith("__") && !name.equals(playlistName)) names.add(name);
+    }
+    if (names.isEmpty()) {
+      Toast.makeText(this, "No other playlists yet", Toast.LENGTH_SHORT).show();
+      return;
+    }
+
+    String[] options = names.toArray(new String[0]);
+    new ResonanceDialog.Builder(this)
+        .setTitle("Add to playlist")
+        .setItems(options, (dialog, which) -> {
+          List<String> ids = new ArrayList<>();
+          for (Song s : adapter.getSelectedSongs()) ids.add(s.id);
+
+          PlaylistManager.get(this).appendSongsToPlaylist(options[which], ids);
+          Toast.makeText(this, "Added " + ids.size() + " songs to " + options[which],
+              Toast.LENGTH_SHORT).show();
+          adapter.clearSelection();
+        })
+        .show();
+  }
+
+  private void bulkRemove() {
+    List<Song> selected = adapter.getSelectedSongs();
+    if (selected.isEmpty()) return;
+
+    for (Song s : selected) {
+      String id = String.valueOf(s.id);
+      if (isLiked) {
+        PlaylistManager.get(this).toggleFavourite(id);
+      } else {
+        PlaylistManager.get(this).removeFromPlaylist(playlistName, id);
+      }
+    }
+
+    List<Song> updated = new ArrayList<>(playlistSongs);
+    updated.removeAll(selected);
+    playlistSongs = updated;
+    if (originalOrderSongs != null) originalOrderSongs.removeAll(selected);
+
+    adapter.clearSelection();
+    updateHeader(playlistSongs);
+    adapter.updateSongs(playlistSongs);
   }
 
   @Override
@@ -433,19 +550,19 @@ public class PlaylistDetailActivity extends BaseDetailActivity
     if (playlistSongs == null) return;
     try (android.os.ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(uri, "w");
          java.io.FileOutputStream fos = new java.io.FileOutputStream(pfd.getFileDescriptor())) {
-      
+
       StringBuilder sb = new StringBuilder("#EXTM3U\n");
       for (Song s : playlistSongs) {
         int durationSec = 0;
         if (s.duration != null && s.duration.contains(":")) {
-            String[] p = s.duration.split(":");
-            durationSec = Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
+          String[] p = s.duration.split(":");
+          durationSec = Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
         }
         sb.append("#EXTINF:").append(durationSec).append(",").append(s.artist).append(" - ").append(s.title).append("\n");
         if (s.path != null) {
-            sb.append(s.path).append("\n");
+          sb.append(s.path).append("\n");
         } else {
-            sb.append(s.uri.toString()).append("\n");
+          sb.append(s.uri.toString()).append("\n");
         }
       }
       fos.write(sb.toString().getBytes());
@@ -517,7 +634,7 @@ public class PlaylistDetailActivity extends BaseDetailActivity
       card.setVisibility(View.VISIBLE);
       // Use the first song from original order to match PlaylistsAdapter artwork
       Song artSong = (originalOrderSongs != null && !originalOrderSongs.isEmpty())
-              ? originalOrderSongs.get(0) : songs.get(0);
+          ? originalOrderSongs.get(0) : songs.get(0);
       loadPlaylistArt(ivArt, artSong);
     } else {
       card.setVisibility(View.GONE);
@@ -563,11 +680,11 @@ public class PlaylistDetailActivity extends BaseDetailActivity
     // Use song.albumArtUri if available, otherwise use the Song object itself 
     // to trigger our custom Glide ModelLoader (SongModelLoader) for embedded art.
     Glide.with(this)
-            .load(song.albumArtUri != null ? song.albumArtUri : song)
-            .placeholder(R.drawable.ic_music_note)
-            .error(R.drawable.ic_music_note)
-            .centerCrop()
-            .into(view);
+        .load(song.albumArtUri != null ? song.albumArtUri : song)
+        .placeholder(R.drawable.ic_music_note)
+        .error(R.drawable.ic_music_note)
+        .centerCrop()
+        .into(view);
   }
 
   private List<Song> applySortMode(List<Song> songs, String mode) {

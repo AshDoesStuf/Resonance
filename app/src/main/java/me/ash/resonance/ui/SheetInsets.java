@@ -3,6 +3,7 @@ package me.ash.resonance.ui;
 import android.app.Dialog;
 import android.graphics.Color;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 
 import androidx.annotation.Nullable;
@@ -39,6 +40,23 @@ public final class SheetInsets {
 
       View bottomSheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
       if (bottomSheet != null) bottomSheet.setBackground(null);
+
+      android.view.WindowManager.LayoutParams params = window.getAttributes();
+      params.setFitInsetsTypes(0); // don't reserve room for system bars
+      window.setAttributes(params);
+      window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+
+      int[] wrappers = {
+          com.google.android.material.R.id.container,
+          com.google.android.material.R.id.coordinator
+      };
+      for (int id : wrappers) {
+        View wrapper = dialog.findViewById(id);
+        if (wrapper != null) {
+          wrapper.setFitsSystemWindows(false);
+          wrapper.setPadding(0, 0, 0, 0);
+        }
+      }
     }
 
     final int basePaddingBottom = content.getPaddingBottom();

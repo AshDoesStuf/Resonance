@@ -26,15 +26,25 @@ import me.ash.resonance.yt.YtMusicService;
 public class ResonanceApp extends Application {
 
   private static ResonanceApp instance;
+  private final List<ControllerListener> pendingListeners = new ArrayList<>();
+  private ListenableFuture<MediaController> controllerFuture;
+  private MediaController sharedController;
+  private PlaybackSessionManager playbackSessionManager;
 
   public static ResonanceApp getInstance() {
     return instance;
   }
 
-  private final List<ControllerListener> pendingListeners = new ArrayList<>();
-  private ListenableFuture<MediaController> controllerFuture;
-  private MediaController sharedController;
-  private PlaybackSessionManager playbackSessionManager;
+  public static void hideSystemBars(android.view.Window window) {
+    androidx.core.view.WindowInsetsControllerCompat controller =
+        androidx.core.view.WindowCompat.getInsetsController(window, window.getDecorView());
+    controller.setSystemBarsBehavior(
+        androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+    controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+    android.view.WindowManager.LayoutParams params = window.getAttributes();
+    params.setFitInsetsTypes(0);
+    window.setAttributes(params);
+  }
 
   @OptIn(markerClass = UnstableApi.class)
   @Override
@@ -45,14 +55,58 @@ public class ResonanceApp extends Application {
     YtMusicService.init(this);
     createNotificationChannels();
     me.ash.resonance.server.ServerRepository.get(this).sync();
+
+    registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+      @Override
+      public void onActivityResumed(android.app.Activity activity) {
+        hideSystemBars(activity.getWindow());
+      }
+
+      @Override
+      public void onActivityCreated(android.app.Activity activity, android.os.Bundle b) {
+        if (!(activity instanceof androidx.fragment.app.FragmentActivity fragmentActivity)) return;
+
+        fragmentActivity.getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+            new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+              @Override
+              public void onFragmentStarted(@androidx.annotation.NonNull androidx.fragment.app.FragmentManager fm,
+                                            @androidx.annotation.NonNull androidx.fragment.app.Fragment f) {
+                if (f instanceof androidx.fragment.app.DialogFragment d
+                    && d.getDialog() != null && d.getDialog().getWindow() != null) {
+                  hideSystemBars(d.getDialog().getWindow());
+                }
+              }
+            }, true); // true also catches sheets opened from inside fragments
+      }
+
+      @Override
+      public void onActivityStarted(android.app.Activity a) {
+      }
+
+      @Override
+      public void onActivityPaused(android.app.Activity a) {
+      }
+
+      @Override
+      public void onActivityStopped(android.app.Activity a) {
+      }
+
+      @Override
+      public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) {
+      }
+
+      @Override
+      public void onActivityDestroyed(android.app.Activity a) {
+      }
+    });
   }
 
   private void createNotificationChannels() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       NotificationChannel channel = new NotificationChannel(
-              "sync_channel",
-              "Library Sync",
-              NotificationManager.IMPORTANCE_LOW
+          "sync_channel",
+          "Library Sync",
+          NotificationManager.IMPORTANCE_LOW
       );
       channel.setDescription("Shows status of library sync and backup");
       NotificationManager manager = getSystemService(NotificationManager.class);
@@ -64,7 +118,7 @@ public class ResonanceApp extends Application {
 
   private void initSharedController() {
     SessionToken token = new SessionToken(
-            this, new ComponentName(this, MusicService.class));
+        this, new ComponentName(this, MusicService.class));
     controllerFuture = new MediaController.Builder(this, token).buildAsync();
     controllerFuture.addListener(() -> {
       try {
@@ -72,7 +126,7 @@ public class ResonanceApp extends Application {
 
         PlaybackSessionStore store = new PlaybackSessionStore();
         playbackSessionManager =
-                new PlaybackSessionManager(sharedController, store);
+            new PlaybackSessionManager(sharedController, store);
 
         playbackSessionManager.restore(this);
 

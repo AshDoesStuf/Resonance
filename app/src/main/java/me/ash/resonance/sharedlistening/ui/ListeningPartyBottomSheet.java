@@ -42,6 +42,11 @@ public class ListeningPartyBottomSheet extends BottomSheetDialogFragment {
     return new ListeningPartyBottomSheet();
   }
 
+  @Override
+  public int getTheme() {
+    return R.style.Theme_Resonance;
+  }
+
   @Nullable
   @Override
   public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {

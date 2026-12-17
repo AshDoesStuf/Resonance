@@ -325,6 +325,8 @@ public class ServerRepository {
   }
 
   private void processTracks(List<Track> tracks) {
+    if (tracks.isEmpty()) return;
+
     AppDatabase db = AppDatabase.get(context);
     List<ServerSongEntity> entities = new ArrayList<>();
     long now = System.currentTimeMillis();

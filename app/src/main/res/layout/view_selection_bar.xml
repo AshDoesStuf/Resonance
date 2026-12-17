@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  Shared multi-select action bar. Include it at the bottom of a screen and drive it
+  with me.ash.resonance.songs.SelectionBar.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/selectionBar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:background="@drawable/glass_surface"
+    android:elevation="12dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="10dp"
+    android:visibility="gone">
+
+  <ImageButton
+      android:id="@+id/btnSelClose"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="?attr/selectableItemBackgroundBorderless"
+      android:contentDescription="Clear selection"
+      android:src="@drawable/ic_close"
+      app:tint="@color/text_primary" />
+
+  <TextView
+      android:id="@+id/tvSelCount"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:paddingStart="4dp"
+      android:textColor="@color/text_primary"
+      android:textSize="16sp"
+      android:textStyle="bold" />
+
+  <ImageButton
+      android:id="@+id/btnSelAddPlaylist"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="?attr/selectableItemBackgroundBorderless"
+      android:contentDescription="Add to playlist"
+      android:src="@drawable/ic_playlist_add"
+      app:tint="@color/text_primary" />
+
+  <ImageButton
+      android:id="@+id/btnSelAddQueue"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="?attr/selectableItemBackgroundBorderless"
+      android:contentDescription="Add to queue"
+      android:src="@drawable/queue_music_24px"
+      app:tint="@color/text_primary" />
+
+  <ImageButton
+      android:id="@+id/btnSelRemove"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="?attr/selectableItemBackgroundBorderless"
+      android:contentDescription="Remove"
+      android:src="@drawable/ic_delete"
+      app:tint="@color/accent_red" />
+
+</LinearLayout>
