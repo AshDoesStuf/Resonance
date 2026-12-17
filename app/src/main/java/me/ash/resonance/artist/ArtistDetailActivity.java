@@ -58,11 +58,11 @@ public class ArtistDetailActivity extends BaseDetailActivity {
     view.findViewById(R.id.cardDetailAlbumArt).setVisibility(View.VISIBLE);
 
     Glide.with(this)
-            .load(thumb)
-            .placeholder(R.drawable.ic_note_outlined)
-            .error(R.drawable.ic_note_outlined)
-            .transition(DrawableTransitionOptions.withCrossFade())
-            .into(ivArt);
+        .load(thumb)
+        .placeholder(R.drawable.ic_note_outlined)
+        .error(R.drawable.ic_note_outlined)
+        .transition(DrawableTransitionOptions.withCrossFade())
+        .into(ivArt);
   }
 
   @Override
@@ -99,9 +99,10 @@ public class ArtistDetailActivity extends BaseDetailActivity {
           adapter.setPlaylistName(name);
           adapter.setController(controller);
           rv.setAdapter(adapter);
+          setupSelection(adapter, false);
 
           ((TextView) root.findViewById(R.id.tvDetailCount))
-                  .setText(localSongs.size() + (localSongs.size() == 1 ? " song" : " songs"));
+              .setText(localSongs.size() + (localSongs.size() == 1 ? " song" : " songs"));
         });
       }).start();
       return;
@@ -120,13 +121,13 @@ public class ArtistDetailActivity extends BaseDetailActivity {
         List<Song> songList = new ArrayList<>();
         for (YtTrack t : tracks) {
           songList.add(new Song(
-                  t.videoId,
-                  t.title,
-                  t.artist,
-                  t.albumName,
-                  t.formattedDuration(),
-                  Uri.parse("ytmusic://" + t.videoId),
-                  t.thumbnailUrl != null ? Uri.parse(t.thumbnailUrl) : null
+              t.videoId,
+              t.title,
+              t.artist,
+              t.albumName,
+              t.formattedDuration(),
+              Uri.parse("ytmusic://" + t.videoId),
+              t.thumbnailUrl != null ? Uri.parse(t.thumbnailUrl) : null
           ));
         }
         runOnUiThread(() -> {
@@ -135,9 +136,10 @@ public class ArtistDetailActivity extends BaseDetailActivity {
           adapter.setPlaylistName(name);
           adapter.setController(controller);
           rv.setAdapter(adapter);
+          setupSelection(adapter, false);
 
           ((TextView) root.findViewById(R.id.tvDetailCount))
-                  .setText(songList.size() + (songList.size() == 1 ? " song" : " songs"));
+              .setText(songList.size() + (songList.size() == 1 ? " song" : " songs"));
         });
       }
 

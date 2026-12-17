@@ -3,7 +3,7 @@
     android:id="@+id/pickerContentLayout"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/glass_surface"
+    android:background="?attr/rsSheetBackground"
     android:orientation="vertical">
 
   <View
@@ -27,7 +27,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:text="Add to Playlist"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/rsTextPrimary"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -38,7 +38,7 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:padding="4dp"
         android:text="+ New"
-        android:textColor="@color/accent"
+        android:textColor="?attr/rsAccent"
         android:textSize="13sp" />
 
   </LinearLayout>
@@ -46,7 +46,7 @@
   <View
       android:layout_width="match_parent"
       android:layout_height="1dp"
-      android:background="@color/divider" />
+      android:background="?attr/rsDivider" />
 
   <LinearLayout
       android:id="@+id/playlistListContainer"

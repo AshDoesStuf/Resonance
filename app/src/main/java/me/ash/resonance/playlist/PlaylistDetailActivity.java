@@ -8,7 +8,6 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -32,9 +31,7 @@ import me.ash.resonance.R;
 import me.ash.resonance.queue.QueueManager;
 import me.ash.resonance.song.Song;
 import me.ash.resonance.song.SongSelectionActivity;
-import me.ash.resonance.songs.SelectionBar;
 import me.ash.resonance.ui.BaseDetailActivity;
-import me.ash.resonance.ui.ResonanceDialog;
 import me.ash.resonance.yt.YtTrack;
 
 public class PlaylistDetailActivity extends BaseDetailActivity
@@ -45,8 +42,6 @@ public class PlaylistDetailActivity extends BaseDetailActivity
   private static final String LIKED = "__liked__";
 
   private ItemTouchHelper touchHelper;
-  private SelectionBar selectionBar;
-  private OnBackPressedCallback selectionBackCallback;
   private PlaylistDetailAdapter adapter;
   private List<Song> playlistSongs; // sorted or current view list
   private final Player.Listener playerListener = new Player.Listener() {
@@ -363,7 +358,7 @@ public class PlaylistDetailActivity extends BaseDetailActivity
     adapter.setPlaylistName(playlistName);
     if (controller != null) adapter.setController(controller);
     adapter.setReorderEnabled(!isLiked);
-    setupSelection();
+    setupSelection(adapter, true);
 
     rv.setAdapter(adapter);
     updatePlayingIndex();
@@ -414,91 +409,15 @@ public class PlaylistDetailActivity extends BaseDetailActivity
     }
   }
 
-  // ── Multi-select ──────────────────────────────────────────────────────────
+  // ── Multi-select (bar, back handling and queue/playlist actions live in BaseDetailActivity)
 
-  private void setupSelection() {
-    View barView = findViewById(R.id.selectionBar);
-    if (barView == null) return;
-
-    selectionBar = new SelectionBar(barView, new SelectionBar.Actions() {
-      @Override
-      public void onClose() {
-        adapter.clearSelection();
-      }
-
-      @Override
-      public void onAddToPlaylist() {
-        showBulkAddToPlaylist();
-      }
-
-      @Override
-      public void onAddToQueue() {
-        bulkAddToQueue();
-      }
-
-      @Override
-      public void onRemove() {
-        bulkRemove();
-      }
-    });
-
-    // Back exits selection mode first, instead of closing the screen
-    if (selectionBackCallback == null) {
-      selectionBackCallback = new OnBackPressedCallback(false) {
-        @Override
-        public void handleOnBackPressed() {
-          if (adapter != null) adapter.clearSelection();
-        }
-      };
-      getOnBackPressedDispatcher().addCallback(this, selectionBackCallback);
-    }
-
-    adapter.setOnSelectionChangedListener(count -> {
-      selectionBar.setCount(count);
-      selectionBackCallback.setEnabled(count > 0);
-    });
+  @Override
+  protected String bulkExcludedPlaylist() {
+    return playlistName;
   }
 
-  private void bulkAddToQueue() {
-    List<Song> selected = adapter.getSelectedSongs();
-    if (controller == null || selected.isEmpty()) return;
-
-    for (Song s : selected) {
-      QueueManager.get().addToQueue(controller, PlaylistDetailAdapter.toMediaItem(s));
-    }
-    Toast.makeText(this, "Added " + selected.size() + " songs to queue", Toast.LENGTH_SHORT).show();
-    adapter.clearSelection();
-  }
-
-  private void showBulkAddToPlaylist() {
-    List<String> names = new ArrayList<>();
-    for (String name : PlaylistManager.get(this).getAllPlaylists().keySet()) {
-      if (!name.startsWith("__") && !name.equals(playlistName)) names.add(name);
-    }
-    if (names.isEmpty()) {
-      Toast.makeText(this, "No other playlists yet", Toast.LENGTH_SHORT).show();
-      return;
-    }
-
-    String[] options = names.toArray(new String[0]);
-    new ResonanceDialog.Builder(this)
-        .setTitle("Add to playlist")
-        .setItems(options, (dialog, which) -> {
-          List<String> ids = new ArrayList<>();
-          for (Song s : adapter.getSelectedSongs()) ids.add(s.id);
-
-          PlaylistManager.get(this).appendSongsToPlaylist(options[which], ids);
-          Toast.makeText(this, "Added " + ids.size() + " songs to " + options[which],
-              Toast.LENGTH_SHORT).show();
-          adapter.clearSelection();
-        })
-        .show();
-  }
-
-  private void bulkRemove() {
-    List<Song> selected = adapter.getSelectedSongs();
-    if (selected.isEmpty()) return;
-
+  @Override
+  protected void onBulkRemove(List<Song> selected) {
     for (Song s : selected) {
       String id = String.valueOf(s.id);
       if (isLiked) {
@@ -677,7 +596,7 @@ public class PlaylistDetailActivity extends BaseDetailActivity
       return;
     }
 
-    // Use song.albumArtUri if available, otherwise use the Song object itself 
+    // Use song.albumArtUri if available, otherwise use the Song object itself
     // to trigger our custom Glide ModelLoader (SongModelLoader) for embedded art.
     Glide.with(this)
         .load(song.albumArtUri != null ? song.albumArtUri : song)

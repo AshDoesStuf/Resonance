@@ -8,6 +8,6 @@
     android:paddingStart="16dp"
     android:paddingEnd="16dp"
     android:textAllCaps="true"
-    android:textColor="@color/accent"
+    android:textColor="?attr/rsAccent"
     android:textSize="11sp"
     android:textStyle="bold" />

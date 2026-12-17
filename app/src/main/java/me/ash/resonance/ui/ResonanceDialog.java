@@ -99,7 +99,6 @@ public class ResonanceDialog {
 
     public Dialog show() {
       Dialog dialog = new Dialog(ctx);
-      me.ash.resonance.ResonanceApp.hideSystemBars(dialog.getWindow());
       View root = LayoutInflater.from(ctx)
           .inflate(R.layout.dialog_resonance, null);
 
@@ -183,9 +182,9 @@ public class ResonanceDialog {
         radioGroup.setVisibility(View.VISIBLE);
         for (int i = 0; i < singleChoiceItems.length; i++) {
           RadioButton rb = new RadioButton(ctx);
-          rb.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFFC7A1A9));
+          rb.setButtonTintList(android.content.res.ColorStateList.valueOf(me.ash.resonance.theme.ThemeColors.get(ctx, R.attr.rsAccent)));
           rb.setText(singleChoiceItems[i]);
-          rb.setTextColor(0xFFFAFAFF);   // text_primary
+          rb.setTextColor(me.ash.resonance.theme.ThemeColors.get(ctx, R.attr.rsTextPrimary));
           rb.setTextSize(15);
           rb.setPadding(8, 18, 8, 18);
           rb.setId(i);
@@ -206,7 +205,7 @@ public class ResonanceDialog {
         buttonRow.setVisibility(View.VISIBLE);
 
         if (negativeText != null) {
-          Button btnNeg = makeButton(negativeText, 0xFF8D8F9C);
+          Button btnNeg = makeButton(negativeText, me.ash.resonance.theme.ThemeColors.get(ctx, R.attr.rsTextMuted));
           btnNeg.setOnClickListener(v -> {
             if (negativeListener != null)
               negativeListener.onClick(dialog, DialogInterface.BUTTON_NEGATIVE);
@@ -216,7 +215,7 @@ public class ResonanceDialog {
         }
 
         if (positiveText != null) {
-          Button btnPos = makeButton(positiveText, 0xFFC7A1A9); // accent color
+          Button btnPos = makeButton(positiveText, me.ash.resonance.theme.ThemeColors.get(ctx, R.attr.rsAccent));
           btnPos.setOnClickListener(v -> {
             if (positiveListener != null)
               positiveListener.onClick(dialog, DialogInterface.BUTTON_POSITIVE);

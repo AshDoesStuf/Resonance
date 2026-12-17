@@ -533,10 +533,10 @@ public class NowPlayingActivity extends AppCompatActivity {
     if (rsm == null) return;
 
     if (rsm.isEnabled()) {
-      btnRemotePlay.setColorFilter(getColor(R.color.accent));
+      btnRemotePlay.setColorFilter(me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsAccent));
       btnRemotePlay.setAlpha(1.0f);
     } else {
-      btnRemotePlay.setColorFilter(getColor(R.color.text_secondary));
+      btnRemotePlay.setColorFilter(me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsTextSecondary));
       btnRemotePlay.setAlpha(0.7f);
     }
   }
@@ -602,7 +602,7 @@ public class NowPlayingActivity extends AppCompatActivity {
     btnFavourite.setAlpha(isFav ? 1f : 0.7f);
     btnFavourite.setColorFilter(isFav
             ? ContextCompat.getColor(this, R.color.accent_red)
-            : ContextCompat.getColor(this, R.color.text_primary));
+            : me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsTextPrimary));
   }
 
   // ── Button state sync ─────────────────────────────────────────────────────
@@ -610,8 +610,8 @@ public class NowPlayingActivity extends AppCompatActivity {
     boolean on = QueueManager.get().isShuffleOn();
     btnShuffle.setAlpha(on ? 1f : 0.4f);
     btnShuffle.setColorFilter(on
-            ? ContextCompat.getColor(this, R.color.accent)
-            : ContextCompat.getColor(this, R.color.text_primary));
+            ? me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsAccent)
+            : me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsTextPrimary));
   }
 
   private void syncRepeatButton() {
@@ -625,12 +625,12 @@ public class NowPlayingActivity extends AppCompatActivity {
       case ALL:
         btnRepeat.setImageResource(R.drawable.repeat_24px);
         btnRepeat.setAlpha(1f);
-        btnRepeat.setColorFilter(ContextCompat.getColor(this, R.color.accent));
+        btnRepeat.setColorFilter(me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsAccent));
         break;
       case ONE:
         btnRepeat.setImageResource(R.drawable.repeat_one_24px);
         btnRepeat.setAlpha(1f);
-        btnRepeat.setColorFilter(ContextCompat.getColor(this, R.color.accent));
+        btnRepeat.setColorFilter(me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsAccent));
         break;
     }
   }

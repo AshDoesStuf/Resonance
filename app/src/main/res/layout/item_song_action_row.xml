@@ -14,7 +14,7 @@
       android:layout_width="24dp"
       android:layout_height="24dp"
       android:contentDescription="@null"
-      android:tint="@color/text_primary" />
+      android:tint="?attr/rsTextPrimary" />
 
   <TextView
       android:id="@+id/tvActionLabel"
@@ -22,6 +22,6 @@
       android:layout_height="wrap_content"
       android:layout_marginStart="16dp"
       android:layout_weight="1"
-      android:textColor="@color/text_primary"
+      android:textColor="?attr/rsTextPrimary"
       android:textSize="15sp" />
 </LinearLayout>

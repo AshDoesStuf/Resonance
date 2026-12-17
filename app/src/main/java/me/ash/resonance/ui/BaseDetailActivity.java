@@ -1,5 +1,9 @@
 package me.ash.resonance.ui;
 
+import me.ash.resonance.songs.SelectionBar;
+import me.ash.resonance.songs.BulkSongActions;
+import androidx.annotation.Nullable;
+import androidx.activity.OnBackPressedCallback;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.MotionEvent;
@@ -96,7 +100,7 @@ public abstract class BaseDetailActivity extends AppCompatActivity {
     ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root), (v, insets) -> {
       int navBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
       songList.setPadding(songList.getPaddingLeft(), songList.getPaddingTop(),
-          songList.getPaddingRight(), songListBasePadding + navBar);
+              songList.getPaddingRight(), songListBasePadding + navBar);
       return insets;
     });
 
@@ -185,5 +189,93 @@ public abstract class BaseDetailActivity extends AppCompatActivity {
         miniPlayerManager.init(controller);
       }
     });
+  }
+
+  // ── Multi-select (shared by playlist, album and artist screens) ──────────
+
+  private SelectionBar selectionBar;
+  private OnBackPressedCallback selectionBackCallback;
+  private PlaylistDetailAdapter selectionAdapter;
+
+  /**
+   * Wires the shared selection bar to a song list adapter. Call it every time a
+   * new adapter is created.
+   *
+   * @param canRemove whether this screen can remove songs (shows the remove
+   *                  button; the work is done in {@link #onBulkRemove})
+   */
+  protected void setupSelection(PlaylistDetailAdapter adapter, boolean canRemove) {
+    View barView = findViewById(R.id.selectionBar);
+    if (barView == null) return;
+    selectionAdapter = adapter;
+
+    selectionBar = new SelectionBar(barView, new SelectionBar.Actions() {
+      @Override
+      public void onClose() {
+        selectionAdapter.clearSelection();
+      }
+
+      @Override
+      public void onAddToPlaylist() {
+        List<String> ids = new ArrayList<>();
+        for (Song s : selectionAdapter.getSelectedSongs()) ids.add(s.id);
+        BulkSongActions.addToPlaylistDialog(BaseDetailActivity.this, bulkExcludedPlaylist(), ids,
+                () -> selectionAdapter.clearSelection());
+      }
+
+      @Override
+      public void onAddToQueue() {
+        List<MediaItem> items = new ArrayList<>();
+        for (Song s : selectionAdapter.getSelectedSongs()) {
+          items.add(PlaylistDetailAdapter.toMediaItem(s));
+        }
+        BulkSongActions.addToQueue(BaseDetailActivity.this, controller, items);
+        selectionAdapter.clearSelection();
+      }
+
+      @Override
+      public void onDownload() {
+        BulkSongActions.download(BaseDetailActivity.this, selectionAdapter.getSelectedSongs());
+        selectionAdapter.clearSelection();
+      }
+
+      @Override
+      public void onRemove() {
+        List<Song> selected = selectionAdapter.getSelectedSongs();
+        if (!selected.isEmpty()) onBulkRemove(selected);
+      }
+    });
+    selectionBar.setRemoveVisible(canRemove);
+
+    // Back leaves selection mode first, instead of closing the screen
+    if (selectionBackCallback == null) {
+      selectionBackCallback = new OnBackPressedCallback(false) {
+        @Override
+        public void handleOnBackPressed() {
+          if (selectionAdapter != null) selectionAdapter.clearSelection();
+        }
+      };
+      getOnBackPressedDispatcher().addCallback(this, selectionBackCallback);
+    }
+
+    adapter.setOnSelectionChangedListener(count -> {
+      selectionBar.setCount(count);
+      selectionBackCallback.setEnabled(count > 0);
+    });
+  }
+
+  /**
+   * Remove the given songs from this screen's list. Only called when
+   * {@code setupSelection(..., true)} was used.
+   */
+  protected void onBulkRemove(List<Song> selected) {
+  }
+
+  /**
+   * A playlist to leave out of "Add to playlist" (the one being viewed), or null.
+   */
+  @Nullable
+  protected String bulkExcludedPlaylist() {
+    return null;
   }
 }

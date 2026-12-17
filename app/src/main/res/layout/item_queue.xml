@@ -16,7 +16,7 @@
       android:layout_height="24dp"
       android:layout_marginEnd="12dp"
       android:src="@drawable/drag_handle_24px"
-      app:tint="@color/text_muted" />
+      app:tint="?attr/rsTextMuted" />
 
   <!-- Album art -->
   <ImageView
@@ -41,7 +41,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Title"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/rsTextPrimary"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -53,7 +53,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Artist"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/rsTextSecondary"
         android:textSize="12sp" />
 
   </LinearLayout>
@@ -66,7 +66,7 @@
       android:layout_marginStart="8dp"
       android:src="@drawable/ic_equalizer"
       android:visibility="gone"
-      app:tint="@color/accent" />
+      app:tint="?attr/rsAccent" />
 
   <!-- Overflow menu -->
   <ImageView
@@ -77,6 +77,6 @@
       android:background="?attr/selectableItemBackgroundBorderless"
       android:padding="12dp"
       android:src="@drawable/ic_more_vert"
-      app:tint="@color/text_muted" />
+      app:tint="?attr/rsTextMuted" />
 
 </LinearLayout>

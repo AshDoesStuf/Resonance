@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/glass_surface"
+    android:background="?attr/rsSheetBackground"
     android:orientation="vertical"
     android:paddingBottom="32dp">
 
@@ -29,7 +29,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/listening_party"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/rsTextPrimary"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -43,7 +43,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/session_inactive"
-            android:textColor="@color/text_muted"
+            android:textColor="?attr/rsTextMuted"
             android:textSize="13sp" />
 
     </LinearLayout>
@@ -55,7 +55,7 @@
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:visibility="gone"
-        app:cardBackgroundColor="@color/bg_card"
+        app:cardBackgroundColor="?attr/rsBgCard"
         app:cardCornerRadius="12dp"
         app:cardElevation="0dp">
 
@@ -70,7 +70,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/session_code"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/rsTextSecondary"
                 android:textSize="12sp"
                 android:letterSpacing="0.2" />
 
@@ -80,7 +80,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="ABCDEF"
-                android:textColor="@color/accent"
+                android:textColor="?attr/rsAccent"
                 android:textSize="32sp"
                 android:textStyle="bold" />
 
@@ -90,7 +90,7 @@
                 android:layout_marginTop="12dp"
                 android:gravity="center"
                 android:text="@string/session_share_info"
-                android:textColor="@color/text_muted"
+                android:textColor="?attr/rsTextMuted"
                 android:textSize="12sp" />
 
         </LinearLayout>
@@ -107,7 +107,7 @@
         android:paddingTop="8dp"
         android:paddingBottom="8dp"
         android:text="@string/connected_listeners"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/rsTextSecondary"
         android:textSize="14sp"
         android:textStyle="bold"
         android:visibility="gone" />
@@ -128,9 +128,9 @@
         android:layout_marginTop="16dp"
         android:layout_marginEnd="20dp"
         android:text="@string/start_listening_party"
-        app:backgroundTint="@color/accent"
+        app:backgroundTint="?attr/rsAccent"
         app:cornerRadius="28dp"
-        android:textColor="@color/bg_primary"
+        android:textColor="?attr/rsBgPrimary"
         android:textAllCaps="false"
         android:textStyle="bold" />
 
@@ -143,7 +143,7 @@
         android:paddingStart="32dp"
         android:paddingEnd="32dp"
         android:text="@string/session_instructions"
-        android:textColor="@color/text_muted"
+        android:textColor="?attr/rsTextMuted"
         android:textSize="12sp" />
 
 </LinearLayout>

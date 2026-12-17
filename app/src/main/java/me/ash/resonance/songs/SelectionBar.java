@@ -28,6 +28,7 @@ public class SelectionBar {
     bar.findViewById(R.id.btnSelAddPlaylist).setOnClickListener(v -> actions.onAddToPlaylist());
     bar.findViewById(R.id.btnSelAddQueue).setOnClickListener(v -> actions.onAddToQueue());
     bar.findViewById(R.id.btnSelRemove).setOnClickListener(v -> actions.onRemove());
+    bar.findViewById(R.id.btnSelDownload).setOnClickListener(v -> actions.onDownload());
 
     // Keep the bar's content clear of the gesture area while its surface
     // still runs flush to the bottom of the screen.
@@ -38,6 +39,13 @@ public class SelectionBar {
           basePaddingBottom + nav.bottom);
       return insets;
     });
+  }
+
+  /**
+   * Screens that can't remove songs (e.g. the library) hide the remove button.
+   */
+  public void setRemoveVisible(boolean visible) {
+    bar.findViewById(R.id.btnSelRemove).setVisibility(visible ? View.VISIBLE : View.GONE);
   }
 
   /**
@@ -63,5 +71,11 @@ public class SelectionBar {
     void onAddToQueue();
 
     void onRemove();
+
+    /**
+     * Downloads the selected streamed songs. Default is a no-op.
+     */
+    default void onDownload() {
+    }
   }
 }

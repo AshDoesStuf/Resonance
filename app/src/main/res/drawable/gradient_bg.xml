@@ -3,9 +3,9 @@
 
   <gradient
       android:angle="270"
-      android:centerColor="@color/bg_card"
-      android:endColor="@color/bg_primary"
-      android:startColor="@color/bg_primary"
+      android:centerColor="?attr/rsBgCard"
+      android:endColor="?attr/rsBgPrimary"
+      android:startColor="?attr/rsBgPrimary"
       android:type="linear"
       android:gradientRadius="5dp"
       />

@@ -87,6 +87,7 @@ public class SettingsActivity extends AppCompatActivity {
     });
 
     bindImportCard();
+    bindThemeRow();
     bindPositionCard();
     bindRemoteControlCard();
     bindPlaybackCard();
@@ -139,8 +140,6 @@ public class SettingsActivity extends AppCompatActivity {
       me.ash.resonance.playlist.PlaylistSyncWorker.forceSync(this);
       android.widget.Toast.makeText(this, "Force syncing playlists...", android.widget.Toast.LENGTH_SHORT).show();
     });
-
-    findViewById(R.id.btnRestorePlaylists).setOnClickListener(v -> showRestoreDialog());
   }
 
   private void doExportPlaylists(android.net.Uri uri) {
@@ -203,60 +202,13 @@ public class SettingsActivity extends AppCompatActivity {
         runOnUiThread(() -> {
           android.widget.Toast.makeText(this, "Playlists imported and merged", android.widget.Toast.LENGTH_SHORT).show();
           me.ash.resonance.MusicLoader.invalidate();
-          android.content.Intent intent = new android.content.Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
+          Intent intent = new Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
           androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
         });
       } catch (Exception e) {
         runOnUiThread(() -> android.widget.Toast.makeText(this, "Import failed: " + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show());
       }
     }).start();
-  }
-
-  private void showRestoreDialog() {
-    new Thread(() -> {
-      try {
-        java.util.List<me.ash.resonance.server.ServerRepository.RemotePlaylist> missing =
-            me.ash.resonance.playlist.PlaylistRestorer.findMissing(this);
-        runOnUiThread(() -> {
-          if (isFinishing()) return;
-          if (missing.isEmpty()) {
-            toast("No deleted playlists found on server");
-            return;
-          }
-          String[] labels = new String[missing.size()];
-          boolean[] checked = new boolean[missing.size()];
-          for (int i = 0; i < labels.length; i++) {
-            labels[i] = missing.get(i).name + " (" + missing.get(i).trackCount + " songs)";
-          }
-          new me.ash.resonance.ui.ResonanceDialog.Builder(this)
-              .setTitle("Restore playlists")
-              .setCheckListItems(labels, null, (d, i) -> checked[i] = !checked[i])
-              .setNegativeButton("Cancel", null)
-              .setPositiveButton("Restore", (d, w) -> restore(missing, checked))
-              .show();
-        });
-      } catch (Exception e) {
-        runOnUiThread(() -> toast("Restore failed: " + e.getMessage()));
-      }
-    }).start();
-  }
-
-  private void restore(java.util.List<me.ash.resonance.server.ServerRepository.RemotePlaylist> list,
-                       boolean[] checked) {
-    new Thread(() -> {
-      try {
-        for (int i = 0; i < checked.length; i++) {
-          if (checked[i]) me.ash.resonance.playlist.PlaylistRestorer.restore(this, list.get(i));
-        }
-        runOnUiThread(() -> toast("Playlists restored"));
-      } catch (Exception e) {
-        runOnUiThread(() -> toast("Restore failed: " + e.getMessage()));
-      }
-    }).start();
-  }
-
-  private void toast(String message) {
-    android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show();
   }
 
   private void updateCacheSize() {
@@ -348,7 +300,7 @@ public class SettingsActivity extends AppCompatActivity {
           android.widget.Toast.makeText(this, "Server songs cleared", android.widget.Toast.LENGTH_SHORT).show();
           updateCacheSize();
           me.ash.resonance.MusicLoader.invalidate();
-          android.content.Intent intent = new android.content.Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
+          Intent intent = new Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
           androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
         });
       }).start();
@@ -368,7 +320,7 @@ public class SettingsActivity extends AppCompatActivity {
           android.widget.Toast.makeText(this, "All caches and metadata cleared", android.widget.Toast.LENGTH_SHORT).show();
           updateCacheSize();
           me.ash.resonance.MusicLoader.invalidate();
-          android.content.Intent intent = new android.content.Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
+          Intent intent = new Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
           androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
         });
       }).start();
@@ -527,7 +479,7 @@ public class SettingsActivity extends AppCompatActivity {
         runOnUiThread(() -> {
           android.widget.Toast.makeText(this, "Repaired " + finalRepaired + " entries. Library updated.", android.widget.Toast.LENGTH_LONG).show();
           me.ash.resonance.MusicLoader.invalidate();
-          android.content.Intent intent = new android.content.Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
+          Intent intent = new Intent(me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED);
           androidx.localbroadcastmanager.content.LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
         });
       }).start();
@@ -614,7 +566,6 @@ public class SettingsActivity extends AppCompatActivity {
           runOnUiThread(() -> {
             tvServerStatus.setText("Connected & Logged in");
             btnServerSync.setVisibility(View.VISIBLE);
-            me.ash.resonance.server.BackupWorker.forgetLastBackup(SettingsActivity.this);
             repository.sync();
           });
         }
@@ -629,7 +580,6 @@ public class SettingsActivity extends AppCompatActivity {
     });
 
     btnServerSync.setOnClickListener(v -> {
-      me.ash.resonance.server.BackupWorker.forgetLastBackup(this);
       repository.sync();
       me.ash.resonance.playlist.PlaylistSyncWorker.forceSync(this);
     });
@@ -713,6 +663,29 @@ public class SettingsActivity extends AppCompatActivity {
       }
     }
     return false;
+  }
+
+  private void bindThemeRow() {
+    final me.ash.resonance.theme.ThemeManager tm = me.ash.resonance.theme.ThemeManager.get();
+    final TextView hint = findViewById(R.id.tvThemeHint);
+    hint.setText(tm.getCurrent().label);
+
+    final java.util.List<me.ash.resonance.theme.ThemeOption> options = new java.util.ArrayList<>();
+    for (me.ash.resonance.theme.ThemeOption o : me.ash.resonance.theme.ThemeOption.values()) {
+      if (o.dynamic && !me.ash.resonance.theme.ThemeManager.dynamicAvailable()) continue;
+      options.add(o);
+    }
+    final String[] labels = new String[options.size()];
+    for (int i = 0; i < labels.length; i++) labels[i] = options.get(i).label;
+
+    findViewById(R.id.rowTheme).setOnClickListener(v ->
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Theme")
+            .setSingleChoiceItems(labels, options.indexOf(tm.getCurrent()), (d, which) -> {
+              d.dismiss();
+              tm.setTheme(options.get(which));
+            })
+            .show());
   }
 
   private void bindPositionCard() {

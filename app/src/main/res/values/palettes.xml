@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Four looks. Applied on top of the manifest theme by ThemeManager. -->
+
+  <style name="ThemeOverlay.Resonance.FlatDark" parent="">
+    <item name="rsBgPrimary">#121214</item>
+    <item name="rsBgSecondary">#34343B</item>
+    <item name="rsBgTertiary">#B8C1CC</item>
+    <item name="rsBgCard">#1B1B1F</item>
+    <item name="rsBgCardElevated">#26262B</item>
+    <item name="rsBgSheet">#1B1B1F</item>
+    <item name="rsBgDark">#17171A</item>
+    <item name="rsAccent">#C7A1A9</item>
+    <item name="rsAccentLight">#D9BCC2</item>
+    <item name="rsAccentDark">#A57D86</item>
+    <item name="rsTextPrimary">#F2F2F5</item>
+    <item name="rsTextSecondary">#B9BAC4</item>
+    <item name="rsTextMuted">#85878F</item>
+    <item name="rsTextDisabled">#5A5C63</item>
+    <item name="rsDivider">#2A2A30</item>
+    <item name="rsBorder">#34343B</item>
+    <item name="rsInputBg">#1B1B1F</item>
+    <item name="rsInputStroke">#3A3A42</item>
+    <item name="rsGlassBorder">#14FFFFFF</item>
+    <item name="colorSurface">?attr/rsBgPrimary</item>
+    <item name="colorOnSurface">?attr/rsTextPrimary</item>
+    <item name="colorPrimary">?attr/rsAccent</item>
+    <item name="colorOnPrimary">?attr/rsBgPrimary</item>
+    <item name="colorOutline">?attr/rsBorder</item>
+    <item name="colorOutlineVariant">?attr/rsDivider</item>
+    <item name="colorOnSurfaceVariant">?attr/rsTextSecondary</item>
+    <item name="rsWindowBackground">@drawable/bg_flat</item>
+    <item name="rsSheetBackground">@drawable/surface_flat</item>
+    <item name="rsSolidBackground">@drawable/surface_flat</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+  </style>
+
+  <style name="ThemeOverlay.Resonance.Light" parent="">
+    <item name="rsBgPrimary">#F7F7F9</item>
+    <item name="rsBgSecondary">#CBD2DB</item>
+    <item name="rsBgTertiary">#5B6573</item>
+    <item name="rsBgCard">#FFFFFF</item>
+    <item name="rsBgCardElevated">#EEEEF3</item>
+    <item name="rsBgSheet">#FFFFFF</item>
+    <item name="rsBgDark">#EDEDF1</item>
+    <item name="rsAccent">#9A5B6B</item>
+    <item name="rsAccentLight">#B87D8C</item>
+    <item name="rsAccentDark">#7A4452</item>
+    <item name="rsTextPrimary">#17171A</item>
+    <item name="rsTextSecondary">#4A4B55</item>
+    <item name="rsTextMuted">#7A7C86</item>
+    <item name="rsTextDisabled">#A9ABB3</item>
+    <item name="rsDivider">#E4E4EA</item>
+    <item name="rsBorder">#D6D6DE</item>
+    <item name="rsInputBg">#FFFFFF</item>
+    <item name="rsInputStroke">#CFCFD8</item>
+    <item name="rsGlassBorder">#14000000</item>
+    <item name="colorSurface">?attr/rsBgPrimary</item>
+    <item name="colorOnSurface">?attr/rsTextPrimary</item>
+    <item name="colorPrimary">?attr/rsAccent</item>
+    <item name="colorOnPrimary">?attr/rsBgPrimary</item>
+    <item name="colorOutline">?attr/rsBorder</item>
+    <item name="colorOutlineVariant">?attr/rsDivider</item>
+    <item name="colorOnSurfaceVariant">?attr/rsTextSecondary</item>
+    <item name="rsWindowBackground">@drawable/bg_flat</item>
+    <item name="rsSheetBackground">@drawable/surface_flat</item>
+    <item name="rsSolidBackground">@drawable/surface_flat</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+  </style>
+
+  <style name="ThemeOverlay.Resonance.Glass" parent="">
+    <item name="rsBgPrimary">#0F1116</item>
+    <item name="rsBgSecondary">#3B4A5A</item>
+    <item name="rsBgTertiary">#B8C1CC</item>
+    <item name="rsBgCard">#1E232E</item>
+    <item name="rsBgCardElevated">#262C3C</item>
+    <item name="rsBgSheet">#1C1F27</item>
+    <item name="rsBgDark">#1A1A1E</item>
+    <item name="rsAccent">#C7A1A9</item>
+    <item name="rsAccentLight">#D9BCC2</item>
+    <item name="rsAccentDark">#A57D86</item>
+    <item name="rsTextPrimary">#FAFAFF</item>
+    <item name="rsTextSecondary">#C9CAD6</item>
+    <item name="rsTextMuted">#8D8F9C</item>
+    <item name="rsTextDisabled">#5F616B</item>
+    <item name="rsDivider">#262C3A</item>
+    <item name="rsBorder">#303848</item>
+    <item name="rsInputBg">#1D2027</item>
+    <item name="rsInputStroke">#3A3E4A</item>
+    <item name="rsGlassBorder">#28FFFFFF</item>
+    <item name="colorSurface">?attr/rsBgPrimary</item>
+    <item name="colorOnSurface">?attr/rsTextPrimary</item>
+    <item name="colorPrimary">?attr/rsAccent</item>
+    <item name="colorOnPrimary">?attr/rsBgPrimary</item>
+    <item name="colorOutline">?attr/rsBorder</item>
+    <item name="colorOutlineVariant">?attr/rsDivider</item>
+    <item name="colorOnSurfaceVariant">?attr/rsTextSecondary</item>
+    <item name="rsWindowBackground">@drawable/bg_main_gradient</item>
+    <item name="rsSheetBackground">@drawable/glass_surface</item>
+    <item name="rsSolidBackground">@drawable/solid_surface</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+  </style>
+
+  <style name="ThemeOverlay.Resonance.MaterialYou" parent="">
+    <item name="rsBgPrimary">?attr/colorSurface</item>
+    <item name="rsBgSecondary">?attr/colorSecondaryContainer</item>
+    <item name="rsBgTertiary">?attr/colorOnSecondaryContainer</item>
+    <item name="rsBgCard">?attr/colorSurfaceContainer</item>
+    <item name="rsBgCardElevated">?attr/colorSurfaceContainerHigh</item>
+    <item name="rsBgSheet">?attr/colorSurfaceContainer</item>
+    <item name="rsBgDark">?attr/colorSurfaceContainerLowest</item>
+    <item name="rsAccent">?attr/colorPrimary</item>
+    <item name="rsAccentLight">?attr/colorPrimaryContainer</item>
+    <item name="rsAccentDark">?attr/colorOnPrimaryContainer</item>
+    <item name="rsTextPrimary">?attr/colorOnSurface</item>
+    <item name="rsTextSecondary">?attr/colorOnSurfaceVariant</item>
+    <item name="rsTextMuted">?attr/colorOutline</item>
+    <item name="rsTextDisabled">?attr/colorOutlineVariant</item>
+    <item name="rsDivider">?attr/colorOutlineVariant</item>
+    <item name="rsBorder">?attr/colorOutlineVariant</item>
+    <item name="rsInputBg">?attr/colorSurfaceContainerHigh</item>
+    <item name="rsInputStroke">?attr/colorOutline</item>
+    <item name="rsGlassBorder">?attr/colorOutlineVariant</item>
+    <item name="rsWindowBackground">@drawable/bg_flat</item>
+    <item name="rsSheetBackground">@drawable/surface_flat</item>
+    <item name="rsSolidBackground">@drawable/surface_flat</item>
+    <item name="android:windowLightStatusBar">@bool/rs_follow_system_light</item>
+    <item name="android:windowLightNavigationBar">@bool/rs_follow_system_light</item>
+  </style>
+
+</resources>

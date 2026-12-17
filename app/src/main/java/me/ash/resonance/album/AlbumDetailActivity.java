@@ -17,12 +17,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import me.ash.resonance.MusicLoader;
-import me.ash.resonance.playlist.PlaylistDetailAdapter;
-import me.ash.resonance.yt.YtMusicService;
-import me.ash.resonance.yt.YtTrack;
 import me.ash.resonance.R;
+import me.ash.resonance.playlist.PlaylistDetailAdapter;
 import me.ash.resonance.song.Song;
 import me.ash.resonance.ui.BaseDetailActivity;
+import me.ash.resonance.yt.YtMusicService;
+import me.ash.resonance.yt.YtTrack;
 
 public class AlbumDetailActivity extends BaseDetailActivity {
 
@@ -82,11 +82,11 @@ public class AlbumDetailActivity extends BaseDetailActivity {
     ImageView ivArt = view.findViewById(R.id.ivDetailAlbumArt);
 
     Glide.with(this)
-            .load(thumb)
-            .placeholder(R.drawable.ic_note_outlined)
-            .error(R.drawable.ic_note_outlined)
-            .transition(DrawableTransitionOptions.withCrossFade())
-            .into(ivArt);
+        .load(thumb)
+        .placeholder(R.drawable.ic_note_outlined)
+        .error(R.drawable.ic_note_outlined)
+        .transition(DrawableTransitionOptions.withCrossFade())
+        .into(ivArt);
   }
 
   @Override
@@ -104,7 +104,7 @@ public class AlbumDetailActivity extends BaseDetailActivity {
         // For local albums, we filter by name/artist since we don't have the ID easily in this new Intent
         for (Song s : MusicLoader.loadSongs(this)) {
           if (title != null && title.equalsIgnoreCase(s.album) &&
-                  (artist == null || artist.equalsIgnoreCase(s.artist))) {
+              (artist == null || artist.equalsIgnoreCase(s.artist))) {
             localSongs.add(s);
           }
         }
@@ -116,9 +116,10 @@ public class AlbumDetailActivity extends BaseDetailActivity {
           adapter.setPlaylistName(title);
           adapter.setController(controller);
           rv.setAdapter(adapter);
+          setupSelection(adapter, false);
 
           ((TextView) root.findViewById(R.id.tvDetailCount))
-                  .setText(localSongs.size() + (localSongs.size() == 1 ? " song" : " songs"));
+              .setText(localSongs.size() + (localSongs.size() == 1 ? " song" : " songs"));
         });
       }).start();
       return;
@@ -131,13 +132,13 @@ public class AlbumDetailActivity extends BaseDetailActivity {
         List<Song> songList = new ArrayList<>();
         for (YtTrack t : tracks) {
           songList.add(new Song(
-                  t.videoId,
-                  t.title,
-                  t.artist,
-                  title,
-                  t.formattedDuration(),
-                  Uri.parse("ytmusic://" + t.videoId),
-                  t.thumbnailUrl != null ? Uri.parse(t.thumbnailUrl) : null
+              t.videoId,
+              t.title,
+              t.artist,
+              title,
+              t.formattedDuration(),
+              Uri.parse("ytmusic://" + t.videoId),
+              t.thumbnailUrl != null ? Uri.parse(t.thumbnailUrl) : null
           ));
         }
         runOnUiThread(() -> {
@@ -146,9 +147,10 @@ public class AlbumDetailActivity extends BaseDetailActivity {
           adapter.setPlaylistName(title);
           adapter.setController(controller);
           rv.setAdapter(adapter);
+          setupSelection(adapter, false);
 
           ((TextView) root.findViewById(R.id.tvDetailCount))
-                  .setText(songList.size() + (songList.size() == 1 ? " song" : " songs"));
+              .setText(songList.size() + (songList.size() == 1 ? " song" : " songs"));
         });
       }
 

@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_primary">
+    android:background="?attr/rsBgPrimary">
 
 
   <!-- ── Main content (toolbar + tabs + pager) ── -->
@@ -33,7 +33,7 @@
             android:layout_weight="1"
             android:text="Resonance"
 
-            android:textColor="@color/accent"
+            android:textColor="?attr/rsAccent"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -44,7 +44,7 @@
             android:layout_marginStart="4dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_stats"
-            app:tint="@color/text_primary" />
+            app:tint="?attr/rsTextPrimary" />
 
         <ImageButton
             android:id="@+id/btnSearch"
@@ -52,7 +52,7 @@
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_search"
-            app:tint="@color/text_primary" />
+            app:tint="?attr/rsTextPrimary" />
 
         <ImageButton
             android:id="@+id/btnSettings"
@@ -60,7 +60,7 @@
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_settings"
-            app:tint="@color/text_primary" />
+            app:tint="?attr/rsTextPrimary" />
 
       </LinearLayout>
     </androidx.appcompat.widget.Toolbar>
@@ -79,7 +79,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:layout_marginTop="12dp"
-        android:background="@drawable/solid_surface"
+        android:background="?attr/rsSolidBackground"
         android:clipToOutline="true"
         android:elevation="8dp" />
 
@@ -92,4 +92,7 @@
       android:layout_height="match_parent" />
 
   <include layout="@layout/mini_player" />
+  <!-- Multi-select action bar, driven by the library tab (SongsFragment) -->
+  <include layout="@layout/view_selection_bar" />
+
 </FrameLayout>

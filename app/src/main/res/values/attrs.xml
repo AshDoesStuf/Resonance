@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Resonance theme tokens. Values come from palettes in values/palettes.xml. -->
+  <attr name="rsBgPrimary" format="reference|color" />
+  <attr name="rsBgSecondary" format="reference|color" />
+  <attr name="rsBgTertiary" format="reference|color" />
+  <attr name="rsBgCard" format="reference|color" />
+  <attr name="rsBgCardElevated" format="reference|color" />
+  <attr name="rsBgSheet" format="reference|color" />
+  <attr name="rsBgDark" format="reference|color" />
+  <attr name="rsAccent" format="reference|color" />
+  <attr name="rsAccentLight" format="reference|color" />
+  <attr name="rsAccentDark" format="reference|color" />
+  <attr name="rsTextPrimary" format="reference|color" />
+  <attr name="rsTextSecondary" format="reference|color" />
+  <attr name="rsTextMuted" format="reference|color" />
+  <attr name="rsTextDisabled" format="reference|color" />
+  <attr name="rsDivider" format="reference|color" />
+  <attr name="rsBorder" format="reference|color" />
+  <attr name="rsInputBg" format="reference|color" />
+  <attr name="rsInputStroke" format="reference|color" />
+  <attr name="rsGlassBorder" format="reference|color" />
+  <attr name="rsSheetBackground" format="reference" />
+  <attr name="rsSolidBackground" format="reference" />
+  <attr name="rsWindowBackground" format="reference" />
+</resources>

@@ -11,8 +11,8 @@
       <corners android:radius="20dp" />
       <gradient
           android:angle="270"
-          android:startColor="@color/bg_sheet"
-          android:endColor="@color/bg_card"
+          android:startColor="?attr/rsBgSheet"
+          android:endColor="?attr/rsBgCard"
           android:type="linear" />
     </shape>
   </item>

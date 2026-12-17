@@ -4,7 +4,7 @@
     android:id="@+id/queueRootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_primary"
+    android:background="?attr/rsBgPrimary"
     android:orientation="vertical">
 
   <!-- Header -->
@@ -23,13 +23,13 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:padding="12dp"
         android:src="@drawable/arrow_back_24px"
-        app:tint="@color/text_primary" />
+        app:tint="?attr/rsTextPrimary" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Queue"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/rsTextPrimary"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:text=""
-        android:textColor="@color/text_muted"
+        android:textColor="?attr/rsTextMuted"
         android:textSize="14sp" />
 
     <View
@@ -84,14 +84,14 @@
           android:layout_height="28dp"
           android:contentDescription="Save as playlist"
           android:src="@drawable/ic_playlist_add"
-          app:tint="@color/text_primary" />
+          app:tint="?attr/rsTextPrimary" />
 
       <TextView
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:layout_marginTop="4dp"
           android:text="Save"
-          android:textColor="@color/text_muted"
+          android:textColor="?attr/rsTextMuted"
           android:textSize="12sp" />
 
     </LinearLayout>
@@ -112,14 +112,14 @@
           android:layout_height="28dp"
           android:contentDescription="Append to playlist"
           android:src="@drawable/ic_playlist_play"
-          app:tint="@color/text_primary" />
+          app:tint="?attr/rsTextPrimary" />
 
       <TextView
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:layout_marginTop="4dp"
           android:text="Append"
-          android:textColor="@color/text_muted"
+          android:textColor="?attr/rsTextMuted"
           android:textSize="12sp" />
 
     </LinearLayout>
@@ -141,7 +141,7 @@
           android:layout_height="28dp"
           android:contentDescription="Temp session"
           android:src="@drawable/ic_timer"
-          app:tint="@color/text_primary" />
+          app:tint="?attr/rsTextPrimary" />
 
       <TextView
           android:id="@+id/tvTempSessionLabel"
@@ -149,7 +149,7 @@
           android:layout_height="wrap_content"
           android:layout_marginTop="4dp"
           android:text="Temp"
-          android:textColor="@color/text_muted"
+          android:textColor="?attr/rsTextMuted"
           android:textSize="12sp" />
 
     </LinearLayout>
@@ -160,7 +160,7 @@
   <View
       android:layout_width="match_parent"
       android:layout_height="1dp"
-      android:background="@color/divider" />
+      android:background="?attr/rsDivider" />
 
   <androidx.recyclerview.widget.RecyclerView
       android:id="@+id/rvQueue"

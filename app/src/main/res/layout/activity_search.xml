@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_primary">
+    android:background="?attr/rsBgPrimary">
 
   <LinearLayout
       android:layout_width="match_parent"
@@ -32,7 +32,7 @@
           android:layout_height="44dp"
           android:background="?attr/selectableItemBackgroundBorderless"
           android:src="@drawable/ic_chevron_left"
-          app:tint="@color/text_primary" />
+          app:tint="?attr/rsTextPrimary" />
 
       <!-- Query field -->
       <EditText
@@ -47,7 +47,7 @@
           android:maxLines="1"
           android:paddingStart="4dp"
           android:singleLine="true"
-          android:textColor="@color/text_primary"
+          android:textColor="?attr/rsTextPrimary"
           android:textSize="16sp" />
 
       <!-- Clear button (hidden when empty) -->
@@ -58,7 +58,7 @@
           android:background="?attr/selectableItemBackgroundBorderless"
           android:src="@drawable/ic_close"
           android:visibility="gone"
-          app:tint="@color/text_secondary" />
+          app:tint="?attr/rsTextSecondary" />
 
     </LinearLayout>
 
@@ -88,8 +88,8 @@
             android:layout_height="wrap_content"
             android:checked="true"
             android:text="Songs"
-            android:textColor="@color/text_primary"
-            app:checkedIconTint="@color/accent" />
+            android:textColor="?attr/rsTextPrimary"
+            app:checkedIconTint="?attr/rsAccent" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipFilterMusicVideos"
@@ -97,7 +97,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Music Videos"
-            android:textColor="@color/text_primary" />
+            android:textColor="?attr/rsTextPrimary" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipFilterAlbums"
@@ -105,7 +105,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Albums"
-            android:textColor="@color/text_primary" />
+            android:textColor="?attr/rsTextPrimary" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipFilterArtists"
@@ -113,7 +113,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Artists"
-            android:textColor="@color/text_primary" />
+            android:textColor="?attr/rsTextPrimary" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipFilterVideos"
@@ -121,7 +121,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Videos"
-            android:textColor="@color/text_primary" />
+            android:textColor="?attr/rsTextPrimary" />
 
       </com.google.android.material.chip.ChipGroup>
 
@@ -144,7 +144,7 @@
           android:layout_width="16dp"
           android:layout_height="16dp"
           android:layout_marginEnd="6dp"
-          android:indeterminateTint="@color/accent"
+          android:indeterminateTint="?attr/rsAccent"
           android:visibility="gone" />
 
       <!-- Shown while YT search is in-flight -->
@@ -162,7 +162,7 @@
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:text=""
-          android:textColor="@color/text_muted"
+          android:textColor="?attr/rsTextMuted"
           android:textSize="12sp"
           android:visibility="gone" />
 

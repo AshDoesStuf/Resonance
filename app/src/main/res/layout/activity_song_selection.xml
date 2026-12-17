@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_primary">
+    android:background="?attr/rsBgPrimary">
 
   <LinearLayout
       android:layout_width="match_parent"
@@ -23,9 +23,9 @@
           android:id="@+id/cbSelectAll"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:buttonTint="@color/accent"
+          android:buttonTint="?attr/rsAccent"
           android:text="Select All"
-          android:textColor="@color/text_primary" />
+          android:textColor="?attr/rsTextPrimary" />
 
       <TextView
           android:id="@+id/tvSelectionCount"
@@ -34,7 +34,7 @@
           android:layout_weight="1"
           android:gravity="center"
           android:text="0 selected"
-          android:textColor="@color/text_secondary"
+          android:textColor="?attr/rsTextSecondary"
           android:textSize="14sp" />
 
       <ImageButton
@@ -43,7 +43,7 @@
           android:layout_height="40dp"
           android:background="?attr/selectableItemBackgroundBorderless"
           android:src="@drawable/ic_search"
-          app:tint="@color/text_primary" />
+          app:tint="?attr/rsTextPrimary" />
 
       <ImageButton
           android:id="@+id/btnDone"
@@ -51,7 +51,7 @@
           android:layout_height="wrap_content"
           android:background="?attr/selectableItemBackgroundBorderless"
           android:src="@drawable/ic_done"
-          app:tint="@color/text_disabled" />
+          app:tint="?attr/rsTextDisabled" />
 
     </LinearLayout>
 
@@ -80,8 +80,8 @@
           android:maxLines="1"
           android:paddingStart="14dp"
           android:paddingEnd="14dp"
-          android:textColor="@color/text_primary"
-          android:textColorHint="@color/text_muted"
+          android:textColor="?attr/rsTextPrimary"
+          android:textColorHint="?attr/rsTextMuted"
           android:textSize="14sp" />
 
       <ImageView
@@ -92,7 +92,7 @@
           android:padding="6dp"
           android:src="@drawable/ic_close"
           android:visibility="gone"
-          app:tint="@color/text_muted" />
+          app:tint="?attr/rsTextMuted" />
 
     </LinearLayout>
 
@@ -114,9 +114,9 @@
           android:layout_height="wrap_content"
           android:layout_marginEnd="8dp"
           android:text="↑ A → Z"
-          android:textColor="@color/text_primary"
+          android:textColor="?attr/rsTextPrimary"
           app:chipIcon="@drawable/ic_sort"
-          app:chipIconTint="@color/accent" />
+          app:chipIconTint="?attr/rsAccent" />
 
       <HorizontalScrollView
           android:layout_width="0dp"
@@ -139,8 +139,8 @@
               android:layout_height="wrap_content"
               android:checked="true"
               android:text="Name"
-              android:textColor="@color/text_primary"
-              app:checkedIconTint="@color/accent" />
+              android:textColor="?attr/rsTextPrimary"
+              app:checkedIconTint="?attr/rsAccent" />
 
           <com.google.android.material.chip.Chip
               android:id="@+id/chipSortRecentlyAdded"
@@ -148,8 +148,8 @@
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:text="Recently Added"
-              android:textColor="@color/text_primary"
-              app:checkedIconTint="@color/accent" />
+              android:textColor="?attr/rsTextPrimary"
+              app:checkedIconTint="?attr/rsAccent" />
 
           <com.google.android.material.chip.Chip
               android:id="@+id/chipSortArtist"
@@ -157,8 +157,8 @@
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:text="Artist"
-              android:textColor="@color/text_primary"
-              app:checkedIconTint="@color/accent" />
+              android:textColor="?attr/rsTextPrimary"
+              app:checkedIconTint="?attr/rsAccent" />
 
           <com.google.android.material.chip.Chip
               android:id="@+id/chipSortAlbum"
@@ -166,8 +166,8 @@
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:text="Album"
-              android:textColor="@color/text_primary"
-              app:checkedIconTint="@color/accent" />
+              android:textColor="?attr/rsTextPrimary"
+              app:checkedIconTint="?attr/rsAccent" />
 
           <com.google.android.material.chip.Chip
               android:id="@+id/chipSortDuration"
@@ -175,8 +175,8 @@
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:text="Duration"
-              android:textColor="@color/text_primary"
-              app:checkedIconTint="@color/accent" />
+              android:textColor="?attr/rsTextPrimary"
+              app:checkedIconTint="?attr/rsAccent" />
 
         </com.google.android.material.chip.ChipGroup>
 
@@ -187,7 +187,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/divider" />
+        android:background="?attr/rsDivider" />
 
     <!-- List + Sidebar -->
     <LinearLayout

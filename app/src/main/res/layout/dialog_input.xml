@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/glass_surface"
+    android:background="?attr/rsSheetBackground"
     android:orientation="vertical"
     android:paddingBottom="32dp">
 
@@ -23,7 +23,7 @@
       android:paddingStart="24dp"
       android:paddingEnd="24dp"
       android:paddingBottom="16dp"
-      android:textColor="@color/text_primary"
+      android:textColor="?attr/rsTextPrimary"
       android:textSize="17sp"
       android:textStyle="bold" />
 
@@ -38,8 +38,8 @@
       android:inputType="textCapSentences"
       android:paddingStart="16dp"
       android:paddingEnd="16dp"
-      android:textColor="@color/text_primary"
-      android:textColorHint="@color/text_muted"
+      android:textColor="?attr/rsTextPrimary"
+      android:textColorHint="?attr/rsTextMuted"
       android:textSize="15sp" />
 
   <!-- Buttons row -->
@@ -60,7 +60,7 @@
         android:background="@drawable/glass_pill"
         android:gravity="center"
         android:text="Cancel"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/rsTextSecondary"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -73,7 +73,7 @@
         android:background="@drawable/btn_accent_rounded"
         android:gravity="center"
         android:text="Confirm"
-        android:textColor="@color/bg_primary"
+        android:textColor="?attr/rsBgPrimary"
         android:textSize="14sp"
         android:textStyle="bold" />
 

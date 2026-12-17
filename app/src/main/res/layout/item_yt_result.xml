@@ -45,7 +45,7 @@
         android:layout_margin="3dp"
         android:src="@drawable/ic_check_circle"
         android:visibility="gone"
-        app:tint="@color/accent" />
+        app:tint="?attr/rsAccent" />
 
   </FrameLayout>
 
@@ -63,7 +63,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/rsTextPrimary"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -73,7 +73,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/rsTextSecondary"
         android:textSize="12sp" />
 
   </LinearLayout>
@@ -84,7 +84,7 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginEnd="4dp"
-      android:textColor="@color/text_muted"
+      android:textColor="?attr/rsTextMuted"
       android:textSize="11sp" />
 
   <!-- More menu -->
@@ -94,6 +94,6 @@
       android:layout_height="36dp"
       android:background="?attr/selectableItemBackgroundBorderless"
       android:src="@drawable/ic_more_vert"
-      app:tint="@color/text_secondary" />
+      app:tint="?attr/rsTextSecondary" />
 
 </LinearLayout>

@@ -9,7 +9,7 @@
   <androidx.cardview.widget.CardView
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      app:cardBackgroundColor="@color/bg_card"
+      app:cardBackgroundColor="?attr/rsBgCard"
       app:cardCornerRadius="12dp"
       app:cardElevation="4dp">
 
@@ -43,7 +43,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="Album"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/rsTextPrimary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -55,7 +55,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="Artist"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/rsTextSecondary"
             android:textSize="11sp" />
 
       </LinearLayout>

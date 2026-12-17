@@ -32,7 +32,7 @@
     <androidx.cardview.widget.CardView
         android:layout_width="42dp"
         android:layout_height="42dp"
-        app:cardBackgroundColor="@color/bg_secondary"
+        app:cardBackgroundColor="?attr/rsBgSecondary"
         app:cardCornerRadius="21dp"
         app:cardElevation="0dp">
 
@@ -69,7 +69,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="Title"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/rsTextPrimary"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -81,7 +81,7 @@
             android:alpha="0.8"
             android:src="@drawable/ic_bluetooth_connected"
             android:visibility="gone"
-            app:tint="@color/accent_light" />
+            app:tint="?attr/rsAccentLight" />
 
       </LinearLayout>
 
@@ -92,7 +92,7 @@
           android:ellipsize="end"
           android:maxLines="1"
           android:text="Artist"
-          android:textColor="@color/text_secondary"
+          android:textColor="?attr/rsTextSecondary"
           android:textSize="12sp" />
     </LinearLayout>
 
@@ -102,7 +102,7 @@
         android:layout_height="40dp"
         android:background="@android:color/transparent"
         android:src="@drawable/ic_previous"
-        app:tint="@color/text_primary" />
+        app:tint="?attr/rsTextPrimary" />
 
     <ImageButton
         android:id="@+id/miniPlay"
@@ -110,7 +110,7 @@
         android:layout_height="44dp"
         android:background="@android:color/transparent"
         android:src="@drawable/ic_play"
-        app:tint="@color/text_primary" />
+        app:tint="?attr/rsTextPrimary" />
 
     <ImageButton
         android:id="@+id/miniNext"
@@ -118,7 +118,7 @@
         android:layout_height="40dp"
         android:background="@android:color/transparent"
         android:src="@drawable/ic_next"
-        app:tint="@color/text_primary" />
+        app:tint="?attr/rsTextPrimary" />
 
     <ImageButton
         android:id="@+id/miniQueue"
@@ -127,6 +127,6 @@
         android:alpha="0.7"
         android:background="@android:color/transparent"
         android:src="@drawable/queue_music_24px"
-        app:tint="@color/text_primary" />
+        app:tint="?attr/rsTextPrimary" />
   </LinearLayout>
 </FrameLayout>

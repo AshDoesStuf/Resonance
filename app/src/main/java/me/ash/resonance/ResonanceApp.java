@@ -51,6 +51,7 @@ public class ResonanceApp extends Application {
   public void onCreate() {
     super.onCreate();
     instance = this;
+    me.ash.resonance.theme.ThemeManager.init(this);
     DynamicColors.applyToActivitiesIfAvailable(this);
     YtMusicService.init(this);
     createNotificationChannels();

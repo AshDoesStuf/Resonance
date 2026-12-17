@@ -42,6 +42,12 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
   // New navigation callbacks
   public java.util.function.Consumer<Song> onGoToArtist;
   public java.util.function.Consumer<Song> onGoToAlbum;
+  /**
+   * When true, long-pressing a row starts selection and selection mode ends
+   * on its own once nothing is selected (library tab). Off for screens that are
+   * always in selection mode (SongSelectionActivity).
+   */
+  public boolean longPressSelects = false;
   private androidx.media3.session.MediaController controller;
   private boolean selectionMode = false;
   private OnSelectionChangedListener selectionListener;
@@ -143,6 +149,7 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
     } else {
       selectedIds.add(songId);
     }
+    if (longPressSelects && selectedIds.isEmpty()) selectionMode = false;
     notifyDataSetChanged();
     if (selectionListener != null) selectionListener.onSelectionChanged(selectedIds.size());
   }
@@ -167,6 +174,23 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
 
   public java.util.Set<String> getSelectedIds() {
     return selectedIds;
+  }
+
+  /**
+   * Selected songs, in list order.
+   */
+  public List<Song> getSelectedSongs() {
+    List<Song> out = new ArrayList<>();
+    for (Song s : songs) if (selectedIds.contains(s.id)) out.add(s);
+    return out;
+  }
+
+  /**
+   * Leaves selection mode and tells the listener the count is now 0.
+   */
+  public void exitSelection() {
+    setSelectionMode(false);
+    if (selectionListener != null) selectionListener.onSelectionChanged(0);
   }
 
   @NonNull
@@ -205,7 +229,9 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
     else v.cbSelect = holder.cbSelect;
 
     SongRowBinder.bind(v, item, isPlaying, false, null, song.duration, selectedIds.contains(song.id));
-    int accentColor = androidx.core.content.ContextCompat.getColor(holderContext, R.color.accent);
+    // Rows are recycled: make sure the checkbox doesn't linger after selection ends
+    if (!selectionMode) holder.cbSelect.setVisibility(View.GONE);
+    int accentColor = me.ash.resonance.theme.ThemeColors.get(holderContext, R.attr.rsAccent);
     holder.tvSongTitle.setTextColor(isPlaying ? accentColor : holder.defaultTitleColor);
 
     if (selectionMode) {
@@ -216,6 +242,16 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
       holder.itemView.setOnClickListener(vClick -> listener.onSongClick(song));
       holder.btnMore.setOnClickListener(vMenu ->
           SongActionMenu.show(holder.itemView.getContext(), item, SongContext.library(), actionHandler));
+    }
+
+    if (longPressSelects) {
+      holder.itemView.setOnLongClickListener(vLong -> {
+        selectionMode = true;
+        toggleSelection(song.id);
+        return true;
+      });
+    } else {
+      holder.itemView.setOnLongClickListener(null);
     }
   }
 
@@ -251,11 +287,11 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
               break;
             case 2: // Add to Playlist
               if (ctx instanceof androidx.fragment.app.FragmentActivity) {
-                me.ash.resonance.playlist.PlaylistPickerSheet
+                PlaylistPickerSheet
                     .newInstance(mediaId)
                     .show(((androidx.fragment.app.FragmentActivity) ctx)
                             .getSupportFragmentManager(),
-                        me.ash.resonance.playlist.PlaylistPickerSheet.TAG);
+                        PlaylistPickerSheet.TAG);
               }
               break;
             case 3: // Favourite toggle
@@ -299,7 +335,7 @@ public class SongAdapter extends RecyclerView.Adapter<SongAdapter.SongViewHolder
 
       @Override
       public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
-        return Objects.equals(oldSongs.get(oldItemPosition).id, incoming.get(newItemPosition).id);
+        return oldSongs.get(oldItemPosition).id == incoming.get(newItemPosition).id;
       }
 
       @Override

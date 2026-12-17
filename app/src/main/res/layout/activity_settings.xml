@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_primary">
+    android:background="?attr/rsBgPrimary">
 
   <LinearLayout
       android:layout_width="match_parent"
@@ -25,14 +25,14 @@
           android:layout_height="48dp"
           android:background="?attr/selectableItemBackgroundBorderless"
           android:src="@drawable/ic_chevron_left"
-          app:tint="@color/text_primary" />
+          app:tint="?attr/rsTextPrimary" />
 
       <TextView
           android:layout_width="0dp"
           android:layout_height="wrap_content"
           android:layout_weight="1"
           android:text="Settings"
-          android:textColor="@color/text_primary"
+          android:textColor="?attr/rsTextPrimary"
           android:textSize="20sp"
           android:textStyle="bold" />
 
@@ -62,7 +62,7 @@
             android:letterSpacing="0.12"
             android:text="LIBRARY"
             android:textAllCaps="true"
-            android:textColor="@color/accent"
+            android:textColor="?attr/rsAccent"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -88,7 +88,7 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:src="@drawable/music_note_24px"
-                app:tint="@color/accent" />
+                app:tint="?attr/rsAccent" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -101,7 +101,7 @@
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:text="Import from OuterTune"
-                  android:textColor="@color/text_primary"
+                  android:textColor="?attr/rsTextPrimary"
                   android:textSize="15sp"
                   android:textStyle="bold" />
 
@@ -110,7 +110,7 @@
                   android:layout_height="wrap_content"
                   android:layout_marginTop="2dp"
                   android:text="Scans your device for exported songs and fetches their metadata from YouTube"
-                  android:textColor="@color/text_secondary"
+                  android:textColor="?attr/rsTextSecondary"
                   android:textSize="12sp" />
 
             </LinearLayout>
@@ -124,7 +124,7 @@
               android:layout_height="wrap_content"
               android:layout_marginTop="14dp"
               android:text="Tap Import to scan your device for songs exported from OuterTune."
-              android:textColor="@color/text_muted"
+              android:textColor="?attr/rsTextMuted"
               android:textSize="12sp" />
 
           <!-- Progress bar (hidden until import starts) -->
@@ -137,8 +137,8 @@
               android:indeterminate="false"
               android:max="100"
               android:progress="0"
-              android:progressBackgroundTint="@color/border"
-              android:progressTint="@color/accent"
+              android:progressBackgroundTint="?attr/rsBorder"
+              android:progressTint="?attr/rsAccent"
               android:visibility="gone" />
 
           <!-- x / total label -->
@@ -148,7 +148,7 @@
               android:layout_height="wrap_content"
               android:layout_marginTop="4dp"
               android:gravity="end"
-              android:textColor="@color/text_muted"
+              android:textColor="?attr/rsTextMuted"
               android:textSize="11sp"
               android:visibility="gone" />
 
@@ -161,7 +161,7 @@
               android:background="@drawable/btn_primary_bg"
               android:gravity="center"
               android:text="Import"
-              android:textColor="@color/text_primary"
+              android:textColor="?attr/rsTextPrimary"
               android:textSize="14sp"
               android:textStyle="bold" />
 
@@ -185,7 +185,7 @@
             android:letterSpacing="0.12"
             android:text="COMPANION SERVER"
             android:textAllCaps="true"
-            android:textColor="@color/accent"
+            android:textColor="?attr/rsAccent"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -204,12 +204,12 @@
               android:layout_height="wrap_content"
               android:background="@drawable/glass_pill"
               android:hint="Server URL (e.g. http://10.0.0.5:8080)"
-              android:importantForAutofill="no"
               android:inputType="textUri"
               android:padding="12dp"
-              android:textColor="@color/text_primary"
-              android:textColorHint="@color/text_muted"
-              android:textSize="14sp" />
+              android:textColor="?attr/rsTextPrimary"
+              android:textColorHint="?attr/rsTextMuted"
+              android:textSize="14sp"
+              android:importantForAutofill="no" />
 
           <EditText
               android:id="@+id/etServerUsername"
@@ -218,12 +218,12 @@
               android:layout_marginTop="12dp"
               android:background="@drawable/glass_pill"
               android:hint="Username"
-              android:importantForAutofill="no"
               android:inputType="text"
               android:padding="12dp"
-              android:textColor="@color/text_primary"
-              android:textColorHint="@color/text_muted"
-              android:textSize="14sp" />
+              android:textColor="?attr/rsTextPrimary"
+              android:textColorHint="?attr/rsTextMuted"
+              android:textSize="14sp"
+              android:importantForAutofill="no" />
 
           <EditText
               android:id="@+id/etServerPassword"
@@ -232,12 +232,12 @@
               android:layout_marginTop="12dp"
               android:background="@drawable/glass_pill"
               android:hint="Password"
-              android:importantForAutofill="no"
               android:inputType="textPassword"
               android:padding="12dp"
-              android:textColor="@color/text_primary"
-              android:textColorHint="@color/text_muted"
-              android:textSize="14sp" />
+              android:textColor="?attr/rsTextPrimary"
+              android:textColorHint="?attr/rsTextMuted"
+              android:textSize="14sp"
+              android:importantForAutofill="no" />
 
           <LinearLayout
               android:layout_width="match_parent"
@@ -253,7 +253,7 @@
                 android:background="@drawable/btn_primary_bg"
                 android:gravity="center"
                 android:text="Connect"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/rsTextPrimary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -266,7 +266,7 @@
                 android:background="@drawable/btn_primary_bg"
                 android:gravity="center"
                 android:text="Sync Now"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/rsTextPrimary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -278,7 +278,7 @@
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:layout_marginTop="8dp"
-              android:textColor="@color/text_muted"
+              android:textColor="?attr/rsTextMuted"
               android:textSize="12sp"
               android:visibility="gone" />
 
@@ -293,7 +293,7 @@
             android:letterSpacing="0.12"
             android:text="REMOTE CONTROL"
             android:textAllCaps="true"
-            android:textColor="@color/accent"
+            android:textColor="?attr/rsAccent"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -317,7 +317,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Web Remote Control"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/rsTextPrimary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -327,7 +327,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Not running"
-                android:textColor="@color/text_muted"
+                android:textColor="?attr/rsTextMuted"
                 android:textSize="12sp" />
 
           </LinearLayout>
@@ -336,8 +336,8 @@
               android:id="@+id/switchRemoteControl"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
-              android:thumbTint="@color/accent"
-              app:trackTint="@color/border" />
+              android:thumbTint="?attr/rsAccent"
+              app:trackTint="?attr/rsBorder" />
 
         </LinearLayout>
 
@@ -348,7 +348,7 @@
             android:layout_height="1dp"
             android:layout_marginTop="16dp"
             android:layout_marginBottom="16dp"
-            android:background="@color/divider" />
+            android:background="?attr/rsDivider" />
 
         <!-- ── Section label ─────────────────────────────────────────────────── -->
         <TextView
@@ -358,7 +358,7 @@
             android:letterSpacing="0.12"
             android:text="PLAYBACK"
             android:textAllCaps="true"
-            android:textColor="@color/accent"
+            android:textColor="?attr/rsAccent"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -387,7 +387,7 @@
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:text="Crossfade"
-                  android:textColor="@color/text_primary"
+                  android:textColor="?attr/rsTextPrimary"
                   android:textSize="15sp"
                   android:textStyle="bold" />
 
@@ -397,7 +397,7 @@
                   android:layout_height="wrap_content"
                   android:layout_marginTop="2dp"
                   android:text="Off"
-                  android:textColor="@color/text_muted"
+                  android:textColor="?attr/rsTextMuted"
                   android:textSize="12sp" />
 
             </LinearLayout>
@@ -411,8 +411,8 @@
               android:layout_marginTop="16dp"
               android:max="15"
               android:progress="0"
-              android:progressTint="@color/accent"
-              android:thumbTint="@color/accent" />
+              android:progressTint="?attr/rsAccent"
+              android:thumbTint="?attr/rsAccent" />
 
         </LinearLayout>
 
@@ -423,7 +423,43 @@
             android:layout_height="1dp"
             android:layout_marginTop="16dp"
             android:layout_marginBottom="16dp"
-            android:background="@color/divider" />
+            android:background="?attr/rsDivider" />
+
+        <!-- Theme row -->
+        <LinearLayout
+            android:id="@+id/rowTheme"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+          <TextView
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="Theme"
+              android:textColor="?attr/rsTextPrimary"
+              android:textSize="15sp"
+              android:textStyle="bold" />
+
+          <TextView
+              android:id="@+id/tvThemeHint"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="2dp"
+              android:text="Flat dark"
+              android:textColor="?attr/rsTextMuted"
+              android:textSize="12sp" />
+
+        </LinearLayout>
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="?attr/rsDivider" />
 
         <!-- Position row -->
         <LinearLayout
@@ -442,7 +478,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Player Position"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/rsTextPrimary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -452,7 +488,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Floating"
-                android:textColor="@color/text_muted"
+                android:textColor="?attr/rsTextMuted"
                 android:textSize="12sp" />
 
           </LinearLayout>
@@ -471,12 +507,11 @@
                 android:layout_height="32dp"
                 android:background="@drawable/toggle_btn_selector"
                 android:button="@null"
-                android:fontFamily="@font/jetbrains"
                 android:gravity="center"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
                 android:text="Float"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/rsTextPrimary"
                 android:textSize="12sp" />
 
             <RadioButton
@@ -485,12 +520,11 @@
                 android:layout_height="32dp"
                 android:background="@drawable/toggle_btn_selector"
                 android:button="@null"
-                android:fontFamily="@font/jetbrains"
                 android:gravity="center"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
                 android:text="Docked"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/rsTextPrimary"
                 android:textSize="12sp" />
 
           </RadioGroup>
@@ -503,7 +537,7 @@
             android:layout_height="1dp"
             android:layout_marginTop="16dp"
             android:layout_marginBottom="16dp"
-            android:background="@color/divider" />
+            android:background="?attr/rsDivider" />
 
         <!-- ── Section label ─────────────────────────────────────────────────── -->
         <TextView
@@ -513,7 +547,7 @@
             android:letterSpacing="0.12"
             android:text="BACKUP AND RESTORE"
             android:textAllCaps="true"
-            android:textColor="@color/accent"
+            android:textColor="?attr/rsAccent"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -528,8 +562,8 @@
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:gravity="center_vertical"
-              android:orientation="horizontal">
+              android:orientation="horizontal"
+              android:gravity="center_vertical">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -541,7 +575,7 @@
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:text="Export Playlists"
-                  android:textColor="@color/text_primary"
+                  android:textColor="?attr/rsTextPrimary"
                   android:textSize="14sp"
                   android:textStyle="bold" />
 
@@ -550,7 +584,7 @@
                   android:layout_height="wrap_content"
                   android:layout_marginTop="2dp"
                   android:text="Backup all your playlists to a JSON file"
-                  android:textColor="@color/text_secondary"
+                  android:textColor="?attr/rsTextSecondary"
                   android:textSize="12sp" />
             </LinearLayout>
 
@@ -563,7 +597,7 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:text="Export"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/rsTextPrimary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
           </LinearLayout>
@@ -573,13 +607,13 @@
               android:layout_height="1dp"
               android:layout_marginTop="12dp"
               android:layout_marginBottom="12dp"
-              android:background="@color/divider" />
+              android:background="?attr/rsDivider" />
 
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:gravity="center_vertical"
-              android:orientation="horizontal">
+              android:orientation="horizontal"
+              android:gravity="center_vertical">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -591,7 +625,7 @@
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:text="Import Playlists"
-                  android:textColor="@color/text_primary"
+                  android:textColor="?attr/rsTextPrimary"
                   android:textSize="14sp"
                   android:textStyle="bold" />
 
@@ -600,7 +634,7 @@
                   android:layout_height="wrap_content"
                   android:layout_marginTop="2dp"
                   android:text="Restore playlists from a backup file"
-                  android:textColor="@color/text_secondary"
+                  android:textColor="?attr/rsTextSecondary"
                   android:textSize="12sp" />
             </LinearLayout>
 
@@ -613,7 +647,7 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:text="Import"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/rsTextPrimary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
           </LinearLayout>
@@ -623,13 +657,13 @@
               android:layout_height="1dp"
               android:layout_marginTop="12dp"
               android:layout_marginBottom="12dp"
-              android:background="@color/divider" />
+              android:background="?attr/rsDivider" />
 
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:gravity="center_vertical"
-              android:orientation="horizontal">
+              android:orientation="horizontal"
+              android:gravity="center_vertical">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -641,7 +675,7 @@
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:text="Sync Playlists"
-                  android:textColor="@color/text_primary"
+                  android:textColor="?attr/rsTextPrimary"
                   android:textSize="14sp"
                   android:textStyle="bold" />
 
@@ -650,7 +684,7 @@
                   android:layout_height="wrap_content"
                   android:layout_marginTop="2dp"
                   android:text="Force sync all local playlists to companion server"
-                  android:textColor="@color/text_secondary"
+                  android:textColor="?attr/rsTextSecondary"
                   android:textSize="12sp" />
             </LinearLayout>
 
@@ -663,22 +697,10 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:text="Sync Now"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/rsTextPrimary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
           </LinearLayout>
-
-          <TextView
-              android:id="@+id/btnRestorePlaylists"
-              android:layout_width="match_parent"
-              android:layout_height="36dp"
-              android:layout_marginTop="12dp"
-              android:background="@drawable/btn_primary_bg"
-              android:gravity="center"
-              android:text="Restore Deleted Playlists"
-              android:textColor="@color/text_primary"
-              android:textSize="12sp"
-              android:textStyle="bold" />
 
         </LinearLayout>
 
@@ -688,7 +710,7 @@
             android:layout_height="1dp"
             android:layout_marginTop="16dp"
             android:layout_marginBottom="16dp"
-            android:background="@color/divider" />
+            android:background="?attr/rsDivider" />
 
         <!-- ── Section label ─────────────────────────────────────────────────── -->
         <TextView
@@ -698,7 +720,7 @@
             android:letterSpacing="0.12"
             android:text="STORAGE AND CACHE"
             android:textAllCaps="true"
-            android:textColor="@color/accent"
+            android:textColor="?attr/rsAccent"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -714,45 +736,45 @@
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:gravity="center_vertical"
-              android:orientation="horizontal">
+              android:orientation="horizontal"
+              android:gravity="center_vertical">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_weight="1"
+                  android:orientation="vertical">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Artwork Cache"
+                      android:textColor="?attr/rsTextPrimary"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/tvArtworkCacheStatus"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="2dp"
+                      android:text="Calculating size..."
+                      android:textColor="?attr/rsTextSecondary"
+                      android:textSize="12sp" />
+              </LinearLayout>
 
               <TextView
+                  android:id="@+id/btnClearArtworkCache"
                   android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="Artwork Cache"
-                  android:textColor="@color/text_primary"
-                  android:textSize="14sp"
+                  android:layout_height="36dp"
+                  android:background="@drawable/btn_primary_bg"
+                  android:gravity="center"
+                  android:paddingStart="16dp"
+                  android:paddingEnd="16dp"
+                  android:text="Clear"
+                  android:textColor="?attr/rsTextPrimary"
+                  android:textSize="12sp"
                   android:textStyle="bold" />
-
-              <TextView
-                  android:id="@+id/tvArtworkCacheStatus"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="2dp"
-                  android:text="Calculating size..."
-                  android:textColor="@color/text_secondary"
-                  android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnClearArtworkCache"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/btn_primary_bg"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Clear"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
           </LinearLayout>
 
           <View
@@ -760,49 +782,49 @@
               android:layout_height="1dp"
               android:layout_marginTop="12dp"
               android:layout_marginBottom="12dp"
-              android:background="@color/divider" />
+              android:background="?attr/rsDivider" />
 
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:gravity="center_vertical"
-              android:orientation="horizontal">
+              android:orientation="horizontal"
+              android:gravity="center_vertical">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_weight="1"
+                  android:orientation="vertical">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Server Songs"
+                      android:textColor="?attr/rsTextPrimary"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="2dp"
+                      android:text="Remove synced companion server tracks"
+                      android:textColor="?attr/rsTextSecondary"
+                      android:textSize="12sp" />
+              </LinearLayout>
 
               <TextView
+                  android:id="@+id/btnClearServerSongs"
                   android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="Server Songs"
-                  android:textColor="@color/text_primary"
-                  android:textSize="14sp"
+                  android:layout_height="36dp"
+                  android:background="@drawable/btn_primary_bg"
+                  android:gravity="center"
+                  android:paddingStart="16dp"
+                  android:paddingEnd="16dp"
+                  android:text="Clear"
+                  android:textColor="?attr/rsTextPrimary"
+                  android:textSize="12sp"
                   android:textStyle="bold" />
-
-              <TextView
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="2dp"
-                  android:text="Remove synced companion server tracks"
-                  android:textColor="@color/text_secondary"
-                  android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnClearServerSongs"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/btn_primary_bg"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Clear"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
           </LinearLayout>
 
           <View
@@ -810,50 +832,50 @@
               android:layout_height="1dp"
               android:layout_marginTop="12dp"
               android:layout_marginBottom="12dp"
-              android:background="@color/divider" />
+              android:background="?attr/rsDivider" />
 
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:gravity="center_vertical"
-              android:orientation="horizontal">
+              android:orientation="horizontal"
+              android:gravity="center_vertical">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_weight="1"
+                  android:orientation="vertical">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Stream Cache"
+                      android:textColor="?attr/rsTextPrimary"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/tvStreamCacheStatus"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="2dp"
+                      android:text="Clear cached audio streams"
+                      android:textColor="?attr/rsTextSecondary"
+                      android:textSize="12sp" />
+              </LinearLayout>
 
               <TextView
+                  android:id="@+id/btnClearStreamCache"
                   android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="Stream Cache"
-                  android:textColor="@color/text_primary"
-                  android:textSize="14sp"
+                  android:layout_height="36dp"
+                  android:background="@drawable/btn_primary_bg"
+                  android:gravity="center"
+                  android:paddingStart="16dp"
+                  android:paddingEnd="16dp"
+                  android:text="Clear"
+                  android:textColor="?attr/rsTextPrimary"
+                  android:textSize="12sp"
                   android:textStyle="bold" />
-
-              <TextView
-                  android:id="@+id/tvStreamCacheStatus"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="2dp"
-                  android:text="Clear cached audio streams"
-                  android:textColor="@color/text_secondary"
-                  android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnClearStreamCache"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/btn_primary_bg"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Clear"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
           </LinearLayout>
 
           <View
@@ -861,50 +883,50 @@
               android:layout_height="1dp"
               android:layout_marginTop="12dp"
               android:layout_marginBottom="12dp"
-              android:background="@color/divider" />
+              android:background="?attr/rsDivider" />
 
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:gravity="center_vertical"
-              android:orientation="horizontal">
+              android:orientation="horizontal"
+              android:gravity="center_vertical">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_weight="1"
+                  android:orientation="vertical">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="All Cache and Metadata"
+                      android:textColor="?attr/rsTextPrimary"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/tvAllCacheStatus"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="2dp"
+                      android:text="Clear remote metadata, server songs, stream caches, etc."
+                      android:textColor="?attr/rsTextSecondary"
+                      android:textSize="12sp" />
+              </LinearLayout>
 
               <TextView
+                  android:id="@+id/btnClearAllCache"
                   android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="All Cache and Metadata"
-                  android:textColor="@color/text_primary"
-                  android:textSize="14sp"
+                  android:layout_height="36dp"
+                  android:background="@drawable/btn_primary_bg"
+                  android:gravity="center"
+                  android:paddingStart="16dp"
+                  android:paddingEnd="16dp"
+                  android:text="Clear All"
+                  android:textColor="?attr/rsTextPrimary"
+                  android:textSize="12sp"
                   android:textStyle="bold" />
-
-              <TextView
-                  android:id="@+id/tvAllCacheStatus"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="2dp"
-                  android:text="Clear remote metadata, server songs, stream caches, etc."
-                  android:textColor="@color/text_secondary"
-                  android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnClearAllCache"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/btn_primary_bg"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Clear All"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
           </LinearLayout>
 
           <View
@@ -912,49 +934,49 @@
               android:layout_height="1dp"
               android:layout_marginTop="12dp"
               android:layout_marginBottom="12dp"
-              android:background="@color/divider" />
+              android:background="?attr/rsDivider" />
 
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:gravity="center_vertical"
-              android:orientation="horizontal">
+              android:orientation="horizontal"
+              android:gravity="center_vertical">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_weight="1"
+                  android:orientation="vertical">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Repair Library Metadata"
+                      android:textColor="?attr/rsTextPrimary"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="2dp"
+                      android:text="Re-fetch basic info and artwork for all songs"
+                      android:textColor="?attr/rsTextSecondary"
+                      android:textSize="12sp" />
+              </LinearLayout>
 
               <TextView
+                  android:id="@+id/btnRepairMetadata"
                   android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="Repair Library Metadata"
-                  android:textColor="@color/text_primary"
-                  android:textSize="14sp"
+                  android:layout_height="36dp"
+                  android:background="@drawable/btn_primary_bg"
+                  android:gravity="center"
+                  android:paddingStart="16dp"
+                  android:paddingEnd="16dp"
+                  android:text="Repair"
+                  android:textColor="?attr/rsTextPrimary"
+                  android:textSize="12sp"
                   android:textStyle="bold" />
-
-              <TextView
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="2dp"
-                  android:text="Re-fetch basic info and artwork for all songs"
-                  android:textColor="@color/text_secondary"
-                  android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnRepairMetadata"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/btn_primary_bg"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Repair"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
           </LinearLayout>
 
         </LinearLayout>

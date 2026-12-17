@@ -35,26 +35,15 @@ import me.ash.resonance.ui.AlphabetSidebarHelper;
 public class SongSelectionActivity extends AppCompatActivity {
 
   public static final String EXTRA_SELECTED_IDS = "selected_ids";
-
-  private enum SortMode {
-    NAME,
-    RECENTLY_ADDED,
-    ARTIST,
-    ALBUM,
-    DURATION
-  }
-
-  private List<Song> allSongs = new ArrayList<>();
-  private List<Song> displayedSongs = new ArrayList<>();
+  private final List<Song> allSongs = new ArrayList<>();
+  private final List<Song> displayedSongs = new ArrayList<>();
   private SortMode sortMode = SortMode.NAME;
   private boolean sortAscending = true;
-
   private MiniPlayerManager miniPlayerManager;
   private MediaController controller;
   private RecyclerView recyclerView;
   private SongAdapter adapter;
   private AlphabetSidebarHelper sidebarHelper;
-
   private CheckBox cbSelectAll;
   private TextView tvSelectionCount;
   private ImageButton btnDone;
@@ -63,7 +52,6 @@ public class SongSelectionActivity extends AppCompatActivity {
   private ImageView btnSearchClear;
   private ChipGroup chipGroupSort;
   private Chip chipSortDirection;
-
   private boolean searchOpen = false;
   private String currentQuery = "";
 
@@ -88,7 +76,8 @@ public class SongSelectionActivity extends AppCompatActivity {
       String savedSort = savedInstanceState.getString("sort_mode", SortMode.NAME.name());
       try {
         sortMode = SortMode.valueOf(savedSort);
-      } catch (Exception ignored) {}
+      } catch (Exception ignored) {
+      }
       sortAscending = savedInstanceState.getBoolean("sort_ascending", getDefaultAscending(sortMode));
 
       ArrayList<String> savedSelected = savedInstanceState.getStringArrayList("selected_ids");
@@ -110,7 +99,7 @@ public class SongSelectionActivity extends AppCompatActivity {
   }
 
   @Override
-  protected void onSaveInstanceState(android.os.Bundle outState) {
+  protected void onSaveInstanceState(Bundle outState) {
     super.onSaveInstanceState(outState);
     Set<String> selected = adapter.getSelectedIds();
     ArrayList<String> selectedStr = new ArrayList<>();
@@ -143,11 +132,12 @@ public class SongSelectionActivity extends AppCompatActivity {
       tvSelectionCount.setText(count + " selected");
       if (count > 0) {
         btnDone.setImageTintList(
-                ColorStateList.valueOf(
-                        getColor(R.color.accent)
-                )
+            ColorStateList.valueOf(
+                me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsAccent)
+            )
         );
-      } else btnDone.setImageTintList(ColorStateList.valueOf(getColor(R.color.text_disabled)));
+      } else
+        btnDone.setImageTintList(ColorStateList.valueOf(me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsTextDisabled)));
 
       // Re-check visible selection state for Select All checkbox
       int visibleSelectedCount = 0;
@@ -160,7 +150,7 @@ public class SongSelectionActivity extends AppCompatActivity {
     recyclerView.setAdapter(adapter);
 
     sidebarHelper = new AlphabetSidebarHelper(
-            findViewById(R.id.alphaSidebar), recyclerView, displayedSongs);
+        findViewById(R.id.alphaSidebar), recyclerView, displayedSongs);
 
     recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
       @Override
@@ -422,7 +412,8 @@ public class SongSelectionActivity extends AppCompatActivity {
     String[] parts = duration.split(":");
     try {
       if (parts.length == 2) return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
-      if (parts.length == 3) return Integer.parseInt(parts[0]) * 3600 + Integer.parseInt(parts[1]) * 60 + Integer.parseInt(parts[2]);
+      if (parts.length == 3)
+        return Integer.parseInt(parts[0]) * 3600 + Integer.parseInt(parts[1]) * 60 + Integer.parseInt(parts[2]);
     } catch (NumberFormatException ignored) {
     }
     return 0;
@@ -434,5 +425,13 @@ public class SongSelectionActivity extends AppCompatActivity {
     if (miniPlayerManager != null) {
       miniPlayerManager.detach();
     }
+  }
+
+  private enum SortMode {
+    NAME,
+    RECENTLY_ADDED,
+    ARTIST,
+    ALBUM,
+    DURATION
   }
 }

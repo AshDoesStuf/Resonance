@@ -15,7 +15,7 @@
   <androidx.cardview.widget.CardView
       android:layout_width="46dp"
       android:layout_height="46dp"
-      app:cardBackgroundColor="@color/bg_card_elevated"
+      app:cardBackgroundColor="?attr/rsBgCardElevated"
       app:cardCornerRadius="23dp"
       app:cardElevation="0dp">
 
@@ -32,7 +32,7 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:text="A"
-        android:textColor="@color/accent"
+        android:textColor="?attr/rsAccent"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -52,7 +52,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Artist Name"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/rsTextPrimary"
         android:textSize="15sp"
         android:textStyle="bold" />
 
@@ -62,7 +62,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="0 songs"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/rsTextSecondary"
         android:textSize="12sp" />
 
   </LinearLayout>
@@ -72,6 +72,6 @@
       android:layout_height="18dp"
       android:alpha="0.4"
       android:src="@drawable/ic_chevron_right"
-      app:tint="@color/text_primary" />
+      app:tint="?attr/rsTextPrimary" />
 
 </LinearLayout>

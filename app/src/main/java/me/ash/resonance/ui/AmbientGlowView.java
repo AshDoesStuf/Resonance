@@ -26,7 +26,8 @@ import me.ash.resonance.util.DominantColorExtractor;
  */
 public class AmbientGlowView extends View {
 
-  private static final int BASE_BACKGROUND = 0xFF010101; // Matches bg_primary
+  private static final int DEFAULT_BASE = 0xFF010101;
+  private int BASE_BACKGROUND = DEFAULT_BASE; // resolved from rsBgPrimary in init()
   private static final float MAX_LUMINANCE = 0.25f; // Keep it dark
   private static final float TARGET_SATURATION = 0.35f; // Desaturate for premium feel
   private static final float BLEND_RATIO = 0.25f; // 25% artwork color, 75% background

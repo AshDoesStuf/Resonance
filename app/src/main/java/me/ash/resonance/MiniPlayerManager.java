@@ -201,7 +201,7 @@ public class MiniPlayerManager {
     float topRadius = 28 * density;
 
     GradientDrawable bg = new GradientDrawable();
-    bg.setColor(activity.getColor(R.color.bg_card));
+    bg.setColor(me.ash.resonance.theme.ThemeColors.get(activity, R.attr.rsBgCard));
     bg.setAlpha(10);
     bg.setCornerRadii(new float[]{
             topRadius, topRadius,   // top-left

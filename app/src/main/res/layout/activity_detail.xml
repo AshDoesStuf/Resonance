@@ -4,7 +4,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_primary">
+    android:background="?attr/rsBgPrimary">
 
   <LinearLayout
       android:layout_width="match_parent"
@@ -28,7 +28,7 @@
           android:layout_height="40dp"
           android:background="?attr/selectableItemBackgroundBorderless"
           android:src="@drawable/ic_keyboard_arrow_down"
-          app:tint="@color/text_primary" />
+          app:tint="?attr/rsTextPrimary" />
 
       <!-- Album art card -->
       <androidx.cardview.widget.CardView
@@ -38,7 +38,7 @@
           android:layout_marginStart="8dp"
           android:layout_marginEnd="12dp"
           android:visibility="gone"
-          app:cardBackgroundColor="@color/bg_card"
+          app:cardBackgroundColor="?attr/rsBgCard"
           app:cardCornerRadius="12dp"
           app:cardElevation="0dp">
 
@@ -66,7 +66,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/rsTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -75,7 +75,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="1dp"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/rsTextSecondary"
             android:textSize="13sp"
             android:visibility="gone" />
 
@@ -84,7 +84,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="1dp"
-            android:textColor="@color/text_muted"
+            android:textColor="?attr/rsTextMuted"
             android:textSize="12sp" />
 
       </LinearLayout>
@@ -96,7 +96,7 @@
           android:background="?attr/selectableItemBackgroundBorderless"
           android:contentDescription="More"
           android:src="@drawable/ic_more_vert"
-          app:tint="@color/text_primary" />
+          app:tint="?attr/rsTextPrimary" />
 
 
     </LinearLayout>
@@ -117,7 +117,7 @@
           android:background="?attr/selectableItemBackgroundBorderless"
           android:contentDescription="Shuffle"
           android:src="@drawable/shuffle_24px"
-          app:tint="@color/text_primary" />
+          app:tint="?attr/rsTextPrimary" />
 
       <ImageButton
           android:id="@+id/btnAddSongs"
@@ -127,7 +127,7 @@
           android:contentDescription="Add songs"
           android:src="@drawable/ic_add"
           android:visibility="gone"
-          app:tint="@color/text_primary" />
+          app:tint="?attr/rsTextPrimary" />
 
     </LinearLayout>
 
@@ -168,7 +168,7 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="12dp"
-        android:background="@color/divider" />
+        android:background="?attr/rsDivider" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvDetailSongs"

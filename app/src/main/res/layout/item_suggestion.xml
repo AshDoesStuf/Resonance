@@ -16,7 +16,7 @@
       android:id="@+id/ivSuggThumb"
       android:layout_width="48dp"
       android:layout_height="48dp"
-      android:background="@color/bg_secondary"
+      android:background="?attr/rsBgSecondary"
       android:contentDescription="@null"
       android:scaleType="centerCrop" />
 
@@ -34,7 +34,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/rsTextPrimary"
         android:textSize="15sp"
         android:textStyle="bold" />
 
@@ -45,7 +45,7 @@
         android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/rsTextSecondary"
         android:textSize="13sp" />
 
   </LinearLayout>

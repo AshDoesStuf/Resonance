@@ -14,7 +14,7 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginEnd="4dp"
-      android:buttonTint="@color/accent"
+      android:buttonTint="?attr/rsAccent"
       android:clickable="false"
       android:focusable="false"
       android:visibility="gone" />
@@ -24,7 +24,7 @@
       android:layout_width="46dp"
       android:layout_height="46dp"
       android:layout_marginEnd="14dp"
-      app:cardBackgroundColor="@color/bg_secondary"
+      app:cardBackgroundColor="?attr/rsBgSecondary"
       app:cardCornerRadius="12dp"
       app:cardElevation="0dp">
 
@@ -51,7 +51,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Song Title"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/rsTextPrimary"
         android:textSize="15sp"
         android:textStyle="bold" />
 
@@ -70,7 +70,7 @@
           android:ellipsize="end"
           android:maxLines="1"
           android:text="Artist"
-          android:textColor="@color/text_secondary"
+          android:textColor="?attr/rsTextSecondary"
           android:textSize="12sp" />
 
       <TextView
@@ -83,7 +83,7 @@
           android:paddingTop="2sp"
           android:text="●"
           android:textAlignment="center"
-          android:textColor="@color/text_secondary"
+          android:textColor="?attr/rsTextSecondary"
           android:textSize="4sp" />
 
       <TextView
@@ -93,7 +93,7 @@
           android:layout_marginStart="2dp"
           android:layout_marginTop="2dp"
           android:text="3:45"
-          android:textColor="@color/text_muted"
+          android:textColor="?attr/rsTextMuted"
           android:textSize="11sp" />
 
     </LinearLayout>
@@ -114,7 +114,7 @@
         android:layout_height="32dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@drawable/more_vert_24px"
-        app:tint="@color/text_muted" />
+        app:tint="?attr/rsTextMuted" />
 
   </LinearLayout>
 

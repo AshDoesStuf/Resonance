@@ -24,7 +24,7 @@
           android:layout_height="wrap_content"
           android:layout_weight="1"
           android:text="Playlists"
-          android:textColor="@color/text_primary"
+          android:textColor="?attr/rsTextPrimary"
           android:textSize="15sp"
           android:textStyle="bold" />
 
@@ -36,7 +36,7 @@
           android:background="?attr/selectableItemBackgroundBorderless"
           android:contentDescription="Toggle view"
           android:src="@drawable/ic_grid_view"
-          app:tint="@color/text_secondary" />
+          app:tint="?attr/rsTextSecondary" />
 
       <!-- New playlist -->
       <ImageButton
@@ -46,7 +46,7 @@
           android:background="?attr/selectableItemBackgroundBorderless"
           android:contentDescription="New playlist"
           android:src="@drawable/ic_add"
-          app:tint="@color/text_secondary" />
+          app:tint="?attr/rsTextSecondary" />
 
       <ImageButton
           android:id="@+id/btnImportPlaylist"
@@ -55,14 +55,14 @@
           android:background="?attr/selectableItemBackgroundBorderless"
           android:contentDescription="Import M3U"
           android:src="@drawable/ic_file_upload"
-          app:tint="@color/text_secondary" />
+          app:tint="?attr/rsTextSecondary" />
 
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/divider" />
+        android:background="?attr/rsDivider" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPlaylists"

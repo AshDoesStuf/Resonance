@@ -334,9 +334,9 @@ public class QueueActivity extends AppCompatActivity {
       label.setTextColor(getColor(R.color.accent_red));
     } else {
       icon.setImageResource(R.drawable.ic_timer);
-      icon.setColorFilter(getColor(R.color.text_primary));
+      icon.setColorFilter(me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsTextPrimary));
       label.setText("Temp");
-      label.setTextColor(getColor(R.color.text_muted));
+      label.setTextColor(me.ash.resonance.theme.ThemeColors.get(this, R.attr.rsTextMuted));
     }
   }
 }

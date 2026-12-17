@@ -42,11 +42,6 @@ public class ListeningPartyBottomSheet extends BottomSheetDialogFragment {
     return new ListeningPartyBottomSheet();
   }
 
-  @Override
-  public int getTheme() {
-    return R.style.Theme_Resonance;
-  }
-
   @Nullable
   @Override
   public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -143,7 +138,7 @@ public class ListeningPartyBottomSheet extends BottomSheetDialogFragment {
 
   private void startSessionIfPermitted() {
     if (hasNearbyPermissions()) {
-      String deviceName = android.os.Build.MODEL;
+      String deviceName = Build.MODEL;
       sessionManager.startSession(deviceName);
       updateUI();
     } else {
@@ -156,7 +151,7 @@ public class ListeningPartyBottomSheet extends BottomSheetDialogFragment {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults);
     if (requestCode == PERMISSION_REQUEST_CODE) {
       if (hasNearbyPermissions()) {
-        String deviceName = android.os.Build.MODEL;
+        String deviceName = Build.MODEL;
         sessionManager.startSession(deviceName);
         updateUI();
       } else {
@@ -176,7 +171,7 @@ public class ListeningPartyBottomSheet extends BottomSheetDialogFragment {
 
     boolean active = sessionManager.isSessionActive();
     tvSessionStatus.setText(active ? R.string.session_active : R.string.session_inactive);
-    tvSessionStatus.setTextColor(getResources().getColor(active ? R.color.accent : R.color.text_muted, null));
+    tvSessionStatus.setTextColor(me.ash.resonance.theme.ThemeColors.get(requireContext(), active ? R.attr.rsAccent : R.attr.rsTextMuted));
 
     cardSessionInfo.setVisibility(active ? View.VISIBLE : View.GONE);
     tvSessionCode.setText(sessionManager.getSessionId());

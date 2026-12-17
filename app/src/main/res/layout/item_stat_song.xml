@@ -13,7 +13,7 @@
       android:layout_width="48dp"
       android:layout_height="48dp"
       android:layout_marginEnd="14dp"
-      app:cardBackgroundColor="@color/bg_secondary"
+      app:cardBackgroundColor="?attr/rsBgSecondary"
       app:cardCornerRadius="12dp"
       app:cardElevation="0dp">
 
@@ -38,7 +38,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/rsTextPrimary"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -46,7 +46,7 @@
         android:id="@+id/tvSongArtist"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/text_muted"
+        android:textColor="?attr/rsTextMuted"
         android:textSize="12sp" />
 
   </LinearLayout>
@@ -56,7 +56,7 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginStart="8dp"
-      android:textColor="@color/accent"
+      android:textColor="?attr/rsAccent"
       android:textSize="12sp" />
 
 </LinearLayout>

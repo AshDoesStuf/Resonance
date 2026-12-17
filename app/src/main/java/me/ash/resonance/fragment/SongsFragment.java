@@ -1,5 +1,8 @@
 package me.ash.resonance.fragment;
 
+import me.ash.resonance.songs.SelectionBar;
+import me.ash.resonance.songs.BulkSongActions;
+import androidx.activity.OnBackPressedCallback;
 import android.annotation.SuppressLint;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -56,6 +59,7 @@ public class SongsFragment extends Fragment {
   private List<MediaItem> mediaItems;
 
   private SongAdapter songAdapter;
+  private SelectionBar selectionBar;
   private me.ash.resonance.ui.AlphabetSidebarHelper sidebarHelper;
   // ── Playback ──────────────────────────────────────────────────────────────
   private MediaController controller;
@@ -491,8 +495,8 @@ public class SongsFragment extends Fragment {
 
     final float density = requireContext().getResources().getDisplayMetrics().density;
     final int insetPx = (int) (76 * density);
-    final int accentColor = ContextCompat.getColor(requireContext(), R.color.accent);
-    final int dividerColor = ContextCompat.getColor(requireContext(), R.color.divider);
+    final int accentColor = me.ash.resonance.theme.ThemeColors.get(requireContext(), R.attr.rsAccent);
+    final int dividerColor = me.ash.resonance.theme.ThemeColors.get(requireContext(), R.attr.rsDivider);
 
     final Paint dividerPaint = new Paint();
     dividerPaint.setColor(dividerColor);
@@ -544,6 +548,7 @@ public class SongsFragment extends Fragment {
     });
 
     recyclerView.setAdapter(songAdapter);
+    setupSelection();
 
     sidebarHelper = new me.ash.resonance.ui.AlphabetSidebarHelper(
             view.findViewById(R.id.alphaSidebar), recyclerView, displayedSongs);
@@ -556,6 +561,77 @@ public class SongsFragment extends Fragment {
         if (sidebarHelper != null) sidebarHelper.updateFromScroll();
       }
     });
+  }
+
+  // ── Multi-select ──────────────────────────────────────────────────────────
+
+  /**
+   * Long-press selects songs; the shared bar (hosted by MainActivity) shows the
+   * actions. The library can't delete songs, so the remove button is hidden.
+   */
+  private void setupSelection() {
+    View barView = requireActivity().findViewById(R.id.selectionBar);
+    if (barView == null) return;
+
+    songAdapter.longPressSelects = true;
+
+    selectionBar = new SelectionBar(barView, new SelectionBar.Actions() {
+      @Override
+      public void onClose() {
+        songAdapter.exitSelection();
+      }
+
+      @Override
+      public void onAddToPlaylist() {
+        List<String> ids = new ArrayList<>();
+        for (Song s : songAdapter.getSelectedSongs()) ids.add(String.valueOf(s.id));
+        BulkSongActions.addToPlaylistDialog(requireContext(), null, ids,
+                () -> songAdapter.exitSelection());
+      }
+
+      @Override
+      public void onAddToQueue() {
+        BulkSongActions.addToQueue(requireContext(), controller,
+                buildMediaItems(songAdapter.getSelectedSongs()));
+        songAdapter.exitSelection();
+      }
+
+      @Override
+      public void onDownload() {
+        BulkSongActions.download(requireContext(), songAdapter.getSelectedSongs());
+        songAdapter.exitSelection();
+      }
+
+      @Override
+      public void onRemove() {
+        // hidden in the library
+      }
+    });
+    selectionBar.setRemoveVisible(false);
+
+    // Back leaves selection mode first, instead of leaving the app
+    OnBackPressedCallback backCallback = new OnBackPressedCallback(false) {
+      @Override
+      public void handleOnBackPressed() {
+        songAdapter.exitSelection();
+      }
+    };
+    requireActivity().getOnBackPressedDispatcher()
+            .addCallback(getViewLifecycleOwner(), backCallback);
+
+    songAdapter.setOnSelectionChangedListener(count -> {
+      selectionBar.setCount(count);
+      backCallback.setEnabled(count > 0);
+    });
+  }
+
+  @Override
+  public void onPause() {
+    super.onPause();
+    // Swiping to another tab or leaving the screen ends selection
+    if (songAdapter != null && !songAdapter.getSelectedIds().isEmpty()) {
+      songAdapter.exitSelection();
+    }
   }
 
   @Override

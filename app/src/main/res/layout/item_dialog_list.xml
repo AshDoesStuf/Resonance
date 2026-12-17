@@ -5,6 +5,6 @@
     android:layout_height="wrap_content"
     android:paddingVertical="14dp"
     android:paddingHorizontal="4dp"
-    android:textColor="@color/text_primary"
+    android:textColor="?attr/rsTextPrimary"
     android:textSize="15sp"
     android:background="?attr/selectableItemBackground" />

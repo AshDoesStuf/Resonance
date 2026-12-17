@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?><!--
+<?xml version="1.0" encoding="utf-8"?>
+<!--
   Shared multi-select action bar. Include it at the bottom of a screen and drive it
   with me.ash.resonance.songs.SelectionBar.
 -->
@@ -8,7 +9,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_gravity="bottom"
-    android:background="@drawable/glass_surface"
+    android:background="?attr/rsSheetBackground"
     android:elevation="12dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
@@ -25,7 +26,7 @@
       android:background="?attr/selectableItemBackgroundBorderless"
       android:contentDescription="Clear selection"
       android:src="@drawable/ic_close"
-      app:tint="@color/text_primary" />
+      app:tint="?attr/rsTextPrimary" />
 
   <TextView
       android:id="@+id/tvSelCount"
@@ -33,7 +34,7 @@
       android:layout_height="wrap_content"
       android:layout_weight="1"
       android:paddingStart="4dp"
-      android:textColor="@color/text_primary"
+      android:textColor="?attr/rsTextPrimary"
       android:textSize="16sp"
       android:textStyle="bold" />
 
@@ -44,7 +45,7 @@
       android:background="?attr/selectableItemBackgroundBorderless"
       android:contentDescription="Add to playlist"
       android:src="@drawable/ic_playlist_add"
-      app:tint="@color/text_primary" />
+      app:tint="?attr/rsTextPrimary" />
 
   <ImageButton
       android:id="@+id/btnSelAddQueue"
@@ -53,7 +54,16 @@
       android:background="?attr/selectableItemBackgroundBorderless"
       android:contentDescription="Add to queue"
       android:src="@drawable/queue_music_24px"
-      app:tint="@color/text_primary" />
+      app:tint="?attr/rsTextPrimary" />
+
+  <ImageButton
+      android:id="@+id/btnSelDownload"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="?attr/selectableItemBackgroundBorderless"
+      android:contentDescription="Download"
+      android:src="@drawable/ic_download"
+      app:tint="?attr/rsTextPrimary" />
 
   <ImageButton
       android:id="@+id/btnSelRemove"

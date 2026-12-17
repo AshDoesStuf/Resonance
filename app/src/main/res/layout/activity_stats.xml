@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_primary">
+    android:background="?attr/rsBgPrimary">
 
   <LinearLayout
       android:layout_width="match_parent"
@@ -31,7 +31,7 @@
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_chevron_left"
-            app:tint="@color/text_primary" />
+            app:tint="?attr/rsTextPrimary" />
 
         <TextView
             android:layout_width="0dp"
@@ -39,7 +39,7 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:text="Your Stats"
-            android:textColor="@color/accent"
+            android:textColor="?attr/rsAccent"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -79,7 +79,7 @@
                 android:id="@+id/tvTotalSongsCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/accent"
+                android:textColor="?attr/rsAccent"
                 android:textSize="28sp"
                 android:textStyle="bold" />
 
@@ -87,7 +87,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Total Songs"
-                android:textColor="@color/text_muted"
+                android:textColor="?attr/rsTextMuted"
                 android:textSize="12sp" />
           </LinearLayout>
 
@@ -112,7 +112,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Times Played"
-                android:textColor="@color/text_muted"
+                android:textColor="?attr/rsTextMuted"
                 android:textSize="12sp" />
           </LinearLayout>
 
@@ -125,7 +125,7 @@
             android:layout_marginTop="24dp"
             android:layout_marginBottom="8dp"
             android:text="Most Played"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/rsTextPrimary"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -142,7 +142,7 @@
             android:layout_marginTop="24dp"
             android:layout_marginBottom="8dp"
             android:text="Recently Played"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/rsTextPrimary"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -159,7 +159,7 @@
             android:layout_marginTop="24dp"
             android:layout_marginBottom="8dp"
             android:text="Top Artists"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/rsTextPrimary"
             android:textSize="16sp"
             android:textStyle="bold" />
 

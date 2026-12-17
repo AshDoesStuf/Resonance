@@ -14,8 +14,32 @@
     <item name="android:fontFamily">@font/jetbrains</item>
     <item name="fontFamily">@font/jetbrains</item>
 
+    <!-- Theme tokens: defaults (Lighter-glass-ish dark). ThemeManager overlays
+         one of ThemeOverlay.Resonance.* on top at runtime. -->
+    <item name="rsBgPrimary">@color/bg_primary</item>
+    <item name="rsBgSecondary">@color/bg_secondary</item>
+    <item name="rsBgTertiary">@color/bg_tertiary</item>
+    <item name="rsBgCard">@color/bg_card</item>
+    <item name="rsBgCardElevated">@color/bg_card_elevated</item>
+    <item name="rsBgSheet">@color/bg_sheet</item>
+    <item name="rsBgDark">@color/bg_dark</item>
+    <item name="rsAccent">@color/accent</item>
+    <item name="rsAccentLight">@color/accent_light</item>
+    <item name="rsAccentDark">@color/accent_dark</item>
+    <item name="rsTextPrimary">@color/text_primary</item>
+    <item name="rsTextSecondary">@color/text_secondary</item>
+    <item name="rsTextMuted">@color/text_muted</item>
+    <item name="rsTextDisabled">@color/text_disabled</item>
+    <item name="rsDivider">@color/divider</item>
+    <item name="rsBorder">@color/border</item>
+    <item name="rsInputBg">@color/input_bg</item>
+    <item name="rsInputStroke">@color/input_stroke</item>
+    <item name="rsGlassBorder">#28FFFFFF</item>
+    <item name="rsWindowBackground">@drawable/bg_main_gradient</item>
+    <item name="rsSheetBackground">@drawable/glass_surface</item>
+    <item name="rsSolidBackground">@drawable/solid_surface</item>
 
-    <item name="android:windowBackground">@drawable/bg_main_gradient</item>
+    <item name="android:windowBackground">?attr/rsWindowBackground</item>
 
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -28,7 +52,7 @@
   </style>
 
   <style name="TextAppearance.Resonance.Body" parent="TextAppearance.Material3.BodyMedium">
-    <item name="android:fontFamily">@font/jetbrains</item>
+    <item name="android:fontFamily">sans-serif</item>
   </style>
 
   <style name="Theme.Resonance.Translucent" parent="Theme.Resonance">

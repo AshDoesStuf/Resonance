@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/glass_surface"
+    android:background="?attr/rsSheetBackground"
     android:orientation="vertical"
     android:paddingBottom="32dp">
 
@@ -22,7 +22,7 @@
       android:layout_height="wrap_content"
       android:paddingStart="24dp"
       android:paddingEnd="24dp"
-      android:textColor="@color/text_primary"
+      android:textColor="?attr/rsTextPrimary"
       android:textSize="17sp"
       android:textStyle="bold" />
 
@@ -35,7 +35,7 @@
       android:paddingEnd="24dp"
       android:paddingTop="6dp"
       android:paddingBottom="20dp"
-      android:textColor="@color/text_muted"
+      android:textColor="?attr/rsTextMuted"
       android:textSize="13sp" />
 
   <!-- Buttons row -->
@@ -55,7 +55,7 @@
         android:background="@drawable/glass_pill"
         android:gravity="center"
         android:text="Cancel"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/rsTextSecondary"
         android:textSize="14sp"
         android:textStyle="bold" />
 

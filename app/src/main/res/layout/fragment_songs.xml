@@ -31,7 +31,7 @@
             android:layout_height="wrap_content"
             android:drawablePadding="4dp"
             android:text="Name"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/rsTextPrimary"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
             android:layout_marginEnd="8dp"
             android:padding="2dp"
             android:src="@drawable/ic_search"
-            app:tint="@color/text_secondary" />
+            app:tint="?attr/rsTextSecondary" />
 
         <!-- Play all button -->
         <ImageView
@@ -58,7 +58,7 @@
             android:layout_marginEnd="8dp"
             android:padding="2dp"
             android:src="@drawable/ic_play"
-            app:tint="@color/text_secondary" />
+            app:tint="?attr/rsTextSecondary" />
 
         <!-- Shuffle play button -->
         <ImageView
@@ -68,7 +68,7 @@
             android:layout_marginEnd="8dp"
             android:padding="2dp"
             android:src="@drawable/shuffle_24px"
-            app:tint="@color/text_secondary" />
+            app:tint="?attr/rsTextSecondary" />
 
         <ImageView
             android:id="@+id/btnShowMore"
@@ -76,7 +76,7 @@
             android:layout_height="28dp"
             android:padding="2dp"
             android:src="@drawable/ic_more_vert"
-            app:tint="@color/text_secondary" />
+            app:tint="?attr/rsTextSecondary" />
 
       </LinearLayout>
 
@@ -105,8 +105,8 @@
             android:maxLines="1"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_muted"
+            android:textColor="?attr/rsTextPrimary"
+            android:textColorHint="?attr/rsTextMuted"
             android:textSize="14sp" />
 
         <ImageView
@@ -117,7 +117,7 @@
             android:padding="6dp"
             android:src="@drawable/ic_close"
             android:visibility="gone"
-            app:tint="@color/text_muted" />
+            app:tint="?attr/rsTextMuted" />
 
       </LinearLayout>
 
@@ -125,7 +125,7 @@
       <View
           android:layout_width="match_parent"
           android:layout_height="1dp"
-          android:background="#28FFFFFF" />
+          android:background="?attr/rsGlassBorder" />
 
       <!-- ── Song list + alphabet sidebar ── -->
       <LinearLayout
