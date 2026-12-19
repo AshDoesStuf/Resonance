@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -37,8 +38,9 @@ import me.ash.resonance.db.DownloadedSongEntity;
 import me.ash.resonance.db.ImportedSongEntity;
 import me.ash.resonance.services.PlaylistSuggestionService;
 import me.ash.resonance.song.Song;
+import me.ash.resonance.search.SearchResultAdapter;
+import me.ash.resonance.ui.SelectionManager;
 import me.ash.resonance.ui.SheetInsets;
-import me.ash.resonance.yt.YtDownloadManager;
 import me.ash.resonance.yt.YtMusicService;
 import me.ash.resonance.yt.YtTrack;
 
@@ -61,8 +63,15 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
   private TextView tvEmpty;
   private TextView tvLoadingHint;
   private RecyclerView recyclerView;
+  private TextView tvSubtitle;
+  private View selectionBar;
+  private TextView tvSelCount;
   private Button btnAddSelected;
-  private SuggestionAdapter adapter;
+  private Button btnDownloadSelected;
+  private SearchResultAdapter adapter;
+  private SelectionManager<String> selection;
+  /** Tracks currently listed (already filtered against the playlist). */
+  private final List<YtTrack> shown = new ArrayList<>();
 
   public SuggestSongsBottomSheet(List<Song> playlist, String playlistName) {
     this.currentPlaylist = playlist != null ? new ArrayList<>(playlist) : new ArrayList<>();
@@ -92,11 +101,6 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
   // ── Lifecycle ─────────────────────────────────────────────────────────────
 
 
-  @Override
-  public int getTheme() {
-    return R.style.Theme_Resonance;
-  }
-
   @Nullable
   @Override
   public View onCreateView(@NonNull LayoutInflater inflater,
@@ -110,23 +114,50 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
     super.onViewCreated(view, savedInstanceState);
     SheetInsets.apply(getDialog(), view);
 
+    // Tall, list-like sheet rather than a short wrap-content one.
+    view.setMinimumHeight((int) (getResources().getDisplayMetrics().heightPixels * 0.85f));
+
     progressBar = view.findViewById(R.id.progressSuggest);
     tvEmpty = view.findViewById(R.id.tvSuggestEmpty);
     tvLoadingHint = view.findViewById(R.id.tvLoadingHint);
+    tvSubtitle = view.findViewById(R.id.tvSuggestSubtitle);
     recyclerView = view.findViewById(R.id.rvSuggestions);
+    selectionBar = view.findViewById(R.id.suggestSelectionBar);
+    tvSelCount = view.findViewById(R.id.tvSuggestSelCount);
     btnAddSelected = view.findViewById(R.id.btnAddSelected);
+    btnDownloadSelected = view.findViewById(R.id.btnSuggestDownload);
 
     if (playlistName == null && getArguments() != null) {
       playlistName = getArguments().getString(ARG_PLAYLIST_NAME, "");
     }
     if (currentPlaylist == null) currentPlaylist = new ArrayList<>();
 
-    adapter = new SuggestionAdapter(this::onSelectionChanged);
+    adapter = new SearchResultAdapter(new SearchResultAdapter.InteractionListener() {
+      @Override public void onLocalSongClick(Song song) {}
+      @Override public void onLocalSongMore(Song song, View anchor) {}
+      @Override public void onYtAlbumClick(me.ash.resonance.yt.YtAlbum album) {}
+      @Override public void onYtArtistClick(me.ash.resonance.yt.YtArtist artist) {}
+
+      @Override
+      public void onYtPlay(YtTrack track) {
+        SuggestionActions.preview(requireContext(), track);
+      }
+
+      @Override
+      public void onYtMore(YtTrack track, View anchor) {
+        showTrackMenu(track, anchor);
+      }
+    });
+    selection = new SelectionManager<>(this::onSelectionChanged);
+    adapter.setSelectionManager(selection);
     recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
     recyclerView.setAdapter(adapter);
 
-    btnAddSelected.setEnabled(false);
-    btnAddSelected.setOnClickListener(v -> addSelectedToPlaylist());
+    btnAddSelected.setOnClickListener(v -> addToPlaylist(selectedTracks()));
+    btnDownloadSelected.setOnClickListener(v -> {
+      for (YtTrack t : selectedTracks()) downloadTrack(t);
+      selection.clear();
+    });
 
     setState(State.LOADING);
     loadSuggestions();
@@ -146,14 +177,78 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
     tvLoadingHint.setVisibility(state == State.LOADING ? View.VISIBLE : View.GONE);
     tvEmpty.setVisibility(state == State.EMPTY ? View.VISIBLE : View.GONE);
     recyclerView.setVisibility(state == State.RESULTS ? View.VISIBLE : View.GONE);
-    btnAddSelected.setVisibility(state == State.RESULTS ? View.VISIBLE : View.GONE);
+    tvSubtitle.setVisibility(state == State.RESULTS ? View.VISIBLE : View.GONE);
+    if (state != State.RESULTS) selectionBar.setVisibility(View.GONE);
   }
 
-  private void onSelectionChanged(int selectedCount) {
-    btnAddSelected.setEnabled(selectedCount > 0);
-    btnAddSelected.setText(selectedCount > 0
-        ? "Add " + selectedCount + " song" + (selectedCount == 1 ? "" : "s")
-        : "Add selected");
+  private void onSelectionChanged(int count) {
+    selectionBar.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+    tvSelCount.setText(count + " selected");
+    if (adapter != null) adapter.notifyDataSetChanged();
+  }
+
+  private void showResults(List<YtTrack> tracks) {
+    shown.clear();
+    shown.addAll(tracks);
+    adapter.setYtResults(shown);
+    adapter.updateDownloadStatuses(requireContext().getApplicationContext(), shown);
+    setState(shown.isEmpty() ? State.EMPTY : State.RESULTS);
+  }
+
+  private List<YtTrack> selectedTracks() {
+    List<YtTrack> out = new ArrayList<>();
+    for (YtTrack t : shown) if (selection.isSelected(t.videoId)) out.add(t);
+    return out;
+  }
+
+  // ── Row actions ───────────────────────────────────────────────────────────
+
+  private void showTrackMenu(YtTrack track, View anchor) {
+    PopupMenu menu = new PopupMenu(requireContext(), anchor);
+    menu.getMenu().add(0, 0, 0, "Preview");
+    menu.getMenu().add(0, 1, 0, "Add to " + playlistName);
+    menu.getMenu().add(0, 2, 0, "Download");
+    menu.getMenu().add(0, 3, 0, "Play next");
+    menu.getMenu().add(0, 4, 0, "Add to queue");
+    menu.setOnMenuItemClickListener(item -> {
+      switch (item.getItemId()) {
+        case 0: SuggestionActions.preview(requireContext(), track); return true;
+        case 1: addToPlaylist(java.util.Collections.singletonList(track)); return true;
+        case 2: downloadTrack(track); return true;
+        case 3: SuggestionActions.playNext(requireContext(), track); return true;
+        case 4: SuggestionActions.addToQueue(requireContext(), track); return true;
+        default: return false;
+      }
+    });
+    menu.show();
+  }
+
+  private void downloadTrack(YtTrack track) {
+    SuggestionActions.download(requireContext().getApplicationContext(), track,
+        () -> {
+          if (isAdded() && adapter != null) adapter.notifyYtTrackChanged(track);
+        },
+        () -> {
+          if (isAdded() && adapter != null) adapter.markAsDownloaded(track.videoId);
+        });
+  }
+
+  /** Adds tracks to this playlist (streamed; use Download to keep a copy) and drops them from the list. */
+  private void addToPlaylist(List<YtTrack> tracks) {
+    if (tracks.isEmpty()) return;
+    android.content.Context app = requireContext().getApplicationContext();
+    SuggestionActions.addToPlaylist(app, playlistName, tracks, () -> {
+      invalidateCache(playlistName);
+      if (!isAdded()) return;
+      Toast.makeText(app, "Added " + tracks.size() + " to " + playlistName, Toast.LENGTH_SHORT).show();
+      if (getActivity() instanceof OnSuggestionsAddedListener) {
+        ((OnSuggestionsAddedListener) getActivity()).onSuggestionsAdded(tracks);
+      }
+      selection.clear();
+      List<YtTrack> remaining = new ArrayList<>(shown);
+      remaining.removeAll(tracks);
+      showResults(remaining);
+    });
   }
 
   // ── Selection callback ────────────────────────────────────────────────────
@@ -173,12 +268,7 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
         List<YtTrack> filtered = filterExisting(cached.tracks, excluded);
         if (getActivity() == null) return;
         getActivity().runOnUiThread(() -> {
-          if (filtered.isEmpty()) {
-            setState(State.EMPTY);
-          } else {
-            adapter.setTracks(filtered);
-            setState(State.RESULTS);
-          }
+          showResults(filtered);
         });
       });
       return;
@@ -257,12 +347,7 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
               List<YtTrack> filtered = filterExisting(tracks, excluded);
 
               getActivity().runOnUiThread(() -> {
-                if (filtered.isEmpty()) {
-                  setState(State.EMPTY);
-                } else {
-                  adapter.setTracks(filtered);
-                  setState(State.RESULTS);
-                }
+                showResults(filtered);
               });
             }
 
@@ -331,79 +416,6 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
       if (t.videoId != null && !excluded.contains(t.videoId)) result.add(t);
     }
     return result;
-  }
-
-  private void addSelectedToPlaylist() {
-    List<YtTrack> selected = adapter.getSelectedTracks();
-    if (selected.isEmpty()) return;
-
-    PlaylistManager pm = PlaylistManager.get(requireContext());
-    YtDownloadManager dlm = YtDownloadManager.get(requireContext());
-
-    new Thread(() -> {
-      List<YtTrack> toDownload = new ArrayList<>();
-      for (YtTrack track : selected) {
-        // Save metadata to RemoteSongEntity so they appear in playlist UI immediately
-        me.ash.resonance.db.RemoteSongEntity re = new me.ash.resonance.db.RemoteSongEntity();
-        re.videoId = track.videoId;
-        re.title = track.title;
-        re.artist = track.artist;
-        re.album = track.albumName != null ? track.albumName : "YouTube Music";
-        re.duration = track.formattedDuration();
-        re.durationSeconds = track.durationSeconds;
-        re.thumbnailUrl = track.thumbnailUrl;
-        me.ash.resonance.db.AppDatabase.get(requireContext()).remoteSongDao().insert(re);
-
-        pm.addToPlaylist(playlistName, track.videoId);
-        if (!dlm.isDownloaded(track.videoId)) {
-          toDownload.add(track);
-        }
-      }
-
-      // Invalidate cache — the added songs must not appear on next open
-      invalidateCache(playlistName);
-
-      if (getActivity() == null) return;
-      getActivity().runOnUiThread(() -> {
-        // Notify activity to refresh its list
-        if (getActivity() instanceof OnSuggestionsAddedListener) {
-          ((OnSuggestionsAddedListener) getActivity()).onSuggestionsAdded(selected);
-        }
-
-        // Kick off background downloads for tracks not already on device
-        if (!toDownload.isEmpty()) {
-          Toast.makeText(requireContext(),
-              "Downloading " + toDownload.size() + " song" + (toDownload.size() == 1 ? "" : "s") + "…",
-              Toast.LENGTH_SHORT).show();
-
-          for (YtTrack track : toDownload) {
-            dlm.download(track, new YtDownloadManager.DownloadCallback() {
-              @Override
-              public void onProgress(String message) { /* silent background */ }
-
-              @Override
-              public void onSuccess(String title) {
-                // YtDownloadManager already broadcasts ACTION_LIBRARY_CHANGED,
-                // which PlaylistDetailActivity listens to for the Downloads playlist.
-              }
-
-              @Override
-              public void onError(String reason) {
-                // Post a toast so the user knows if a specific track failed
-                if (getActivity() != null) {
-                  getActivity().runOnUiThread(() ->
-                      Toast.makeText(requireContext(),
-                          "Download failed: " + track.title,
-                          Toast.LENGTH_SHORT).show());
-                }
-              }
-            });
-          }
-        }
-
-        dismiss();
-      });
-    }).start();
   }
 
   // ── Add to playlist + auto-download ──────────────────────────────────────

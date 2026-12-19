@@ -52,7 +52,7 @@
   </style>
 
   <style name="TextAppearance.Resonance.Body" parent="TextAppearance.Material3.BodyMedium">
-    <item name="android:fontFamily">sans-serif</item>
+    <item name="android:fontFamily">@font/jetbrains</item>
   </style>
 
   <style name="Theme.Resonance.Translucent" parent="Theme.Resonance">
@@ -74,5 +74,16 @@
   <style name="TransparentBottomSheet" parent="Widget.Material3.BottomSheet.Modal">
     <item name="android:background">@android:color/transparent</item>
     <item name="backgroundTint">@android:color/transparent</item>
+    <!-- Material pads the sheet by the system-bar / gesture inset, which leaves an empty strip
+         under the content even when the bars are hidden. Content insets are handled by
+         SheetInsets instead, so turn Material's own handling off. -->
+    <item name="paddingBottomSystemWindowInsets">false</item>
+    <item name="paddingTopSystemWindowInsets">false</item>
+    <item name="paddingLeftSystemWindowInsets">false</item>
+    <item name="paddingRightSystemWindowInsets">false</item>
+    <item name="marginLeftSystemWindowInsets">false</item>
+    <item name="marginRightSystemWindowInsets">false</item>
+    <item name="marginTopSystemWindowInsets">false</item>
+    <item name="gestureInsetBottomIgnored">true</item>
   </style>
 </resources>

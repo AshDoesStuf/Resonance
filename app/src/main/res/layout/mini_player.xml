@@ -13,7 +13,8 @@
     android:clipToOutline="true"
     android:elevation="0dp"
     android:foreground="@drawable/glass_pill_outline"
-    android:foregroundGravity="fill">
+    android:foregroundGravity="fill"
+    android:visibility="gone">
 
   <me.ash.resonance.BlurBehindView
       android:id="@+id/miniBlurBehind"

@@ -32,6 +32,7 @@ import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 
 import me.ash.resonance.album.AlbumDetailActivity;
+import me.ash.resonance.ui.Motion;
 import me.ash.resonance.artist.ArtistDetailActivity;
 import me.ash.resonance.playback.PlaybackSessionManager;
 import me.ash.resonance.playlist.PlaylistManager;
@@ -82,12 +83,16 @@ public class NowPlayingActivity extends AppCompatActivity {
     super.onCreate(savedInstanceState);
     WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     setContentView(R.layout.activity_now_playing);
-    overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, R.anim.slide_up, 0);
 
     // Start translated off-screen if launched in peek mode
     View rootView = findViewById(R.id.root); // your root layout id
     View contentLayout = findViewById(R.id.contentLayout);
     boolean peekMode = getIntent().getBooleanExtra("peek_mode", false);
+
+    // Opened by tap: slide up with emphasised easing. Opened by drag: the finger drives it.
+    overrideActivityTransition(OVERRIDE_TRANSITION_OPEN,
+            peekMode ? 0 : R.anim.now_playing_enter, 0);
+    overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, R.anim.now_playing_exit);
 
     if (peekMode) {
       int screenHeight = getResources().getDisplayMetrics().heightPixels;
@@ -104,7 +109,8 @@ public class NowPlayingActivity extends AppCompatActivity {
           MiniPlayerManager.setPeekCallback(null);
           if (open) {
             // Animate fully into view
-            rootView.animate().translationY(0).setDuration(250).start();
+            rootView.animate().translationY(0).setDuration(320)
+                    .setInterpolator(me.ash.resonance.ui.Motion.DECELERATE).start();
           } else {
             // Animate back down and close
             rootView.animate()
@@ -118,28 +124,13 @@ public class NowPlayingActivity extends AppCompatActivity {
       });
     }
 
-    // ── Swipe-down to close ───────────────────────────────────────────────────
-    findViewById(R.id.root).setOnTouchListener(new View.OnTouchListener() {
-      private static final int SWIPE_THRESHOLD = 150;
-      private float startY;
-
-      @Override
-      public boolean onTouch(View v, MotionEvent event) {
-        switch (event.getAction()) {
-          case MotionEvent.ACTION_DOWN:
-            startY = event.getRawY();
-            return false; // don't consume, let children handle clicks
-          case MotionEvent.ACTION_UP:
-            float dy = event.getRawY() - startY;
-            if (dy > SWIPE_THRESHOLD) {
-              finish();
-              overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, R.anim.slide_down);
-              return true;
-            }
-            return false;
-        }
-        return false;
-      }
+    // ── Drag down to close (follows the finger; seek bar is left alone) ──────
+    me.ash.resonance.ui.DragDismissLayout dismissLayout =
+            (me.ash.resonance.ui.DragDismissLayout) rootView;
+    dismissLayout.addIgnoredView(findViewById(R.id.seekBar));
+    dismissLayout.setOnDismiss(() -> {
+      finish();
+      overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0); // already off-screen
     });
 
     float density = getResources().getDisplayMetrics().density;
@@ -180,10 +171,14 @@ public class NowPlayingActivity extends AppCompatActivity {
     tvBluetoothDevice = findViewById(R.id.tvBluetoothDevice);
     ivBluetoothIcon = findViewById(R.id.ivBluetoothIcon);
 
-    findViewById(R.id.btnBack).setOnClickListener(v -> {
-      finish();
-      overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, R.anim.slide_down);
-    });
+    findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+
+    if (!peekMode) {
+      // Staggered entrance while the sheet slides up.
+      Motion.riseIn(cardAlbumArt, 90);
+      Motion.riseIn((View) tvTitle.getParent(), 150);
+      Motion.riseIn((View) seekBar.getParent(), 220); // glass pill: seek bar + controls
+    }
 
     // ── Tappable artist → ArtistDetailSheet ───────────────────────────────
     tvArtist.setOnClickListener(v -> {
@@ -275,25 +270,6 @@ public class NowPlayingActivity extends AppCompatActivity {
       am.unregisterAudioDeviceCallback(audioDeviceCallback);
       audioDeviceCallback = null;
     }
-  }
-
-  @Override
-  public boolean dispatchTouchEvent(MotionEvent event) {
-    switch (event.getAction()) {
-      case MotionEvent.ACTION_DOWN:
-        swipeStartY = event.getRawY();
-        break;
-      case MotionEvent.ACTION_UP:
-        float dy = event.getRawY() - swipeStartY;
-        float dx = Math.abs(event.getRawX() - event.getRawX()); // horizontal guard
-        if (dy > 200) {
-          finish();
-          overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, R.anim.slide_down);
-          return true; // consume so nothing else fires
-        }
-        break;
-    }
-    return super.dispatchTouchEvent(event); // pass through normally otherwise
   }
 
   // ── Controller ────────────────────────────────────────────────────────────

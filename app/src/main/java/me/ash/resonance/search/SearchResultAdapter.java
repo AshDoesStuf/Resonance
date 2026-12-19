@@ -75,8 +75,8 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
       // Pre-fetch thumbnails for faster scrolling
       for (int i = 0; i < Math.min(ytTracks.size(), 12); i++) {
         Glide.with(me.ash.resonance.ResonanceApp.getInstance())
-                .load(ytTracks.get(i).thumbnailUrl)
-                .preload();
+            .load(ytTracks.get(i).thumbnailUrl)
+            .preload();
       }
     }
     rebuildItems();
@@ -92,8 +92,8 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
       // Pre-fetch album art
       for (int i = 0; i < Math.min(albums.size(), 12); i++) {
         Glide.with(me.ash.resonance.ResonanceApp.getInstance())
-                .load(albums.get(i).thumbnailUrl())
-                .preload();
+            .load(albums.get(i).thumbnailUrl())
+            .preload();
       }
     }
     rebuildItems();
@@ -109,8 +109,8 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
       // Pre-fetch artist thumbnails
       for (int i = 0; i < Math.min(artists.size(), 12); i++) {
         Glide.with(me.ash.resonance.ResonanceApp.getInstance())
-                .load(artists.get(i).thumbnailUrl())
-                .preload();
+            .load(artists.get(i).thumbnailUrl())
+            .preload();
       }
     }
     rebuildItems();
@@ -190,7 +190,7 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
   public YtTrack findYtTrack(String videoId) {
     for (Item item : items) {
       if (item.type == VIEW_TYPE_YT && item.ytTrack != null
-              && videoId.equals(item.ytTrack.videoId)) {
+          && videoId.equals(item.ytTrack.videoId)) {
         return item.ytTrack;
       }
     }
@@ -202,9 +202,9 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
     for (int i = 0; i < items.size(); i++) {
       Item item = items.get(i);
       if (item.type == VIEW_TYPE_YT
-              && item.ytTrack != null
-              && (item.ytTrack == track
-              || Objects.equals(item.ytTrack.videoId, track.videoId))) {
+          && item.ytTrack != null
+          && (item.ytTrack == track
+          || Objects.equals(item.ytTrack.videoId, track.videoId))) {
         notifyItemChanged(i);
         return;
       }
@@ -270,20 +270,20 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             return Objects.equals(oldItem.header, newItem.header);
           case VIEW_TYPE_LOCAL:
             return oldItem.song != null
-                    && newItem.song != null
-                    && oldItem.song.id == newItem.song.id;
+                && newItem.song != null
+                && oldItem.song.id == newItem.song.id;
           case VIEW_TYPE_YT:
             return oldItem.ytTrack != null
-                    && newItem.ytTrack != null
-                    && Objects.equals(oldItem.ytTrack.videoId, newItem.ytTrack.videoId);
+                && newItem.ytTrack != null
+                && Objects.equals(oldItem.ytTrack.videoId, newItem.ytTrack.videoId);
           case VIEW_TYPE_ALBUM:
             return oldItem.ytAlbum != null
-                    && newItem.ytAlbum != null
-                    && Objects.equals(oldItem.ytAlbum.browseId(), newItem.ytAlbum.browseId());
+                && newItem.ytAlbum != null
+                && Objects.equals(oldItem.ytAlbum.browseId(), newItem.ytAlbum.browseId());
           case VIEW_TYPE_ARTIST:
             return oldItem.ytArtist != null
-                    && newItem.ytArtist != null
-                    && Objects.equals(oldItem.ytArtist.channelId(), newItem.ytArtist.channelId());
+                && newItem.ytArtist != null
+                && Objects.equals(oldItem.ytArtist.channelId(), newItem.ytArtist.channelId());
           default:
             return false;
         }
@@ -300,31 +300,31 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             return Objects.equals(oldItem.header, newItem.header);
           case VIEW_TYPE_LOCAL:
             return oldItem.song != null
-                    && newItem.song != null
-                    && Objects.equals(oldItem.song.title, newItem.song.title)
-                    && Objects.equals(oldItem.song.artist, newItem.song.artist)
-                    && Objects.equals(oldItem.song.duration, newItem.song.duration)
-                    && Objects.equals(oldItem.song.albumArtUri, newItem.song.albumArtUri)
-                    && Objects.equals(oldItem.song.uri, newItem.song.uri);
+                && newItem.song != null
+                && Objects.equals(oldItem.song.title, newItem.song.title)
+                && Objects.equals(oldItem.song.artist, newItem.song.artist)
+                && Objects.equals(oldItem.song.duration, newItem.song.duration)
+                && Objects.equals(oldItem.song.albumArtUri, newItem.song.albumArtUri)
+                && Objects.equals(oldItem.song.uri, newItem.song.uri);
           case VIEW_TYPE_YT:
             return oldItem.ytTrack != null
-                    && newItem.ytTrack != null
-                    && Objects.equals(oldItem.ytTrack.title, newItem.ytTrack.title)
-                    && Objects.equals(oldItem.ytTrack.artist, newItem.ytTrack.artist)
-                    && Objects.equals(oldItem.ytTrack.thumbnailUrl, newItem.ytTrack.thumbnailUrl)
-                    && oldItem.ytTrack.durationSeconds == newItem.ytTrack.durationSeconds
-                    && oldItem.ytTrack.isDownloading == newItem.ytTrack.isDownloading;
+                && newItem.ytTrack != null
+                && Objects.equals(oldItem.ytTrack.title, newItem.ytTrack.title)
+                && Objects.equals(oldItem.ytTrack.artist, newItem.ytTrack.artist)
+                && Objects.equals(oldItem.ytTrack.thumbnailUrl, newItem.ytTrack.thumbnailUrl)
+                && oldItem.ytTrack.durationSeconds == newItem.ytTrack.durationSeconds
+                && oldItem.ytTrack.isDownloading == newItem.ytTrack.isDownloading;
           case VIEW_TYPE_ALBUM:
             return oldItem.ytAlbum != null
-                    && newItem.ytAlbum != null
-                    && Objects.equals(oldItem.ytAlbum.title(), newItem.ytAlbum.title())
-                    && Objects.equals(oldItem.ytAlbum.artist(), newItem.ytAlbum.artist())
-                    && Objects.equals(oldItem.ytAlbum.thumbnailUrl(), newItem.ytAlbum.thumbnailUrl());
+                && newItem.ytAlbum != null
+                && Objects.equals(oldItem.ytAlbum.title(), newItem.ytAlbum.title())
+                && Objects.equals(oldItem.ytAlbum.artist(), newItem.ytAlbum.artist())
+                && Objects.equals(oldItem.ytAlbum.thumbnailUrl(), newItem.ytAlbum.thumbnailUrl());
           case VIEW_TYPE_ARTIST:
             return oldItem.ytArtist != null
-                    && newItem.ytArtist != null
-                    && Objects.equals(oldItem.ytArtist.name(), newItem.ytArtist.name())
-                    && Objects.equals(oldItem.ytArtist.thumbnailUrl(), newItem.ytArtist.thumbnailUrl());
+                && newItem.ytArtist != null
+                && Objects.equals(oldItem.ytArtist.name(), newItem.ytArtist.name())
+                && Objects.equals(oldItem.ytArtist.thumbnailUrl(), newItem.ytArtist.thumbnailUrl());
           default:
             return false;
         }
@@ -481,18 +481,18 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
       tvDuration.setText(song.duration);
 
       Glide.with(itemView)
-              .load(song.albumArtUri)
-              .apply(new RequestOptions()
-                      .placeholder(R.drawable.ic_note_outlined)
-                      .error(R.drawable.ic_note_outlined)
-                      .transform(new RoundedCorners(16)))
-              .into(ivArt);
+          .load(song.albumArtUri)
+          .apply(new RequestOptions()
+              .placeholder(R.drawable.ic_note_outlined)
+              .error(R.drawable.ic_note_outlined)
+              .transform(new RoundedCorners(16)))
+          .into(ivArt);
 
       String id = String.valueOf(song.id);
       boolean sel = selectionManager != null && selectionManager.isSelected(id);
       boolean active = selectionManager != null && selectionManager.isActive();
 
-      itemView.setBackgroundColor(sel ? 0x33c7a1a9 : 0x00000000);
+      itemView.setBackgroundColor(sel ? androidx.core.graphics.ColorUtils.setAlphaComponent(me.ash.resonance.theme.ThemeColors.get(itemView.getContext(), me.ash.resonance.R.attr.rsAccent), 0x33) : 0x00000000);
       if (cbSelect != null) {
         cbSelect.setVisibility(active ? View.VISIBLE : View.GONE);
         cbSelect.setChecked(sel);
@@ -548,12 +548,12 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
       tvDuration.setText(track.formattedDuration());
 
       Glide.with(itemView)
-              .load(track.thumbnailUrl)
-              .apply(new RequestOptions()
-                      .placeholder(R.drawable.ic_note_outlined)
-                      .error(R.drawable.ic_note_outlined)
-                      .transform(new RoundedCorners(16)))
-              .into(ivThumb);
+          .load(track.thumbnailUrl)
+          .apply(new RequestOptions()
+              .placeholder(R.drawable.ic_note_outlined)
+              .error(R.drawable.ic_note_outlined)
+              .transform(new RoundedCorners(16)))
+          .into(ivThumb);
 
       if (downloadedIds.contains(track.videoId)) {
         pbDownload.setVisibility(View.GONE);
@@ -568,7 +568,7 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
 
       boolean sel = selectionManager != null && selectionManager.isSelected(track.videoId);
 
-      itemView.setBackgroundColor(sel ? 0x33c7a1a9 : 0x00000000);
+      itemView.setBackgroundColor(sel ? androidx.core.graphics.ColorUtils.setAlphaComponent(me.ash.resonance.theme.ThemeColors.get(itemView.getContext(), me.ash.resonance.R.attr.rsAccent), 0x33) : 0x00000000);
 
       itemView.setOnClickListener(v -> {
         if (selectionManager != null && selectionManager.isActive()) {
@@ -610,12 +610,12 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
       tvArtist.setText(album.artist());
 
       Glide.with(itemView)
-              .load(album.thumbnailUrl())
-              .apply(new RequestOptions()
-                      .placeholder(R.drawable.ic_note_outlined)
-                      .error(R.drawable.ic_note_outlined)
-                      .transform(new RoundedCorners(12)))
-              .into(ivArt);
+          .load(album.thumbnailUrl())
+          .apply(new RequestOptions()
+              .placeholder(R.drawable.ic_note_outlined)
+              .error(R.drawable.ic_note_outlined)
+              .transform(new RoundedCorners(12)))
+          .into(ivArt);
 
       itemView.setOnClickListener(v -> listener.onYtAlbumClick(album));
     }
@@ -642,11 +642,11 @@ public class SearchResultAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         ivThumb.setVisibility(View.VISIBLE);
         tvInitial.setVisibility(View.GONE);
         Glide.with(itemView)
-                .load(artist.thumbnailUrl())
-                .placeholder(R.drawable.ic_note_outlined)
-                .error(R.drawable.ic_note_outlined)
-                .circleCrop()
-                .into(ivThumb);
+            .load(artist.thumbnailUrl())
+            .placeholder(R.drawable.ic_note_outlined)
+            .error(R.drawable.ic_note_outlined)
+            .circleCrop()
+            .into(ivThumb);
       } else {
         ivThumb.setVisibility(View.GONE);
         tvInitial.setVisibility(View.VISIBLE);

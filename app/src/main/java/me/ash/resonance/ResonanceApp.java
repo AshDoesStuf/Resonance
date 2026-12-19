@@ -12,7 +12,6 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionToken;
 
-import com.google.android.material.color.DynamicColors;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
@@ -40,7 +39,9 @@ public class ResonanceApp extends Application {
         androidx.core.view.WindowCompat.getInsetsController(window, window.getDecorView());
     controller.setSystemBarsBehavior(
         androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-    controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+    // Only the navigation bar is hidden; the status bar stays visible.
+    controller.show(androidx.core.view.WindowInsetsCompat.Type.statusBars());
+    controller.hide(androidx.core.view.WindowInsetsCompat.Type.navigationBars());
     android.view.WindowManager.LayoutParams params = window.getAttributes();
     params.setFitInsetsTypes(0);
     window.setAttributes(params);
@@ -52,12 +53,30 @@ public class ResonanceApp extends Application {
     super.onCreate();
     instance = this;
     me.ash.resonance.theme.ThemeManager.init(this);
-    DynamicColors.applyToActivitiesIfAvailable(this);
+    me.ash.resonance.ui.MotionManager.init(this);
     YtMusicService.init(this);
     createNotificationChannels();
     me.ash.resonance.server.ServerRepository.get(this).sync();
 
     registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+      @Override
+      public void onActivityPostCreated(android.app.Activity activity, android.os.Bundle b) {
+        // Content is drawn edge-to-edge, so keep it below the (visible) status bar.
+        // These two screens already pad themselves for it.
+        if (activity instanceof NowPlayingActivity
+            || activity instanceof me.ash.resonance.queue.QueueActivity) return;
+        android.view.View content = activity.findViewById(android.R.id.content);
+        if (content == null) return;
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+          androidx.core.graphics.Insets top = insets.getInsets(
+              androidx.core.view.WindowInsetsCompat.Type.statusBars()
+                  | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+          v.setPadding(0, top.top, 0, 0);
+          return insets;
+        });
+        androidx.core.view.ViewCompat.requestApplyInsets(content);
+      }
+
       @Override
       public void onActivityResumed(android.app.Activity activity) {
         hideSystemBars(activity.getWindow());

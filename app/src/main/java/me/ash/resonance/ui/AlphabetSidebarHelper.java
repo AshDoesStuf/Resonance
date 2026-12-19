@@ -1,7 +1,6 @@
 package me.ash.resonance.ui;
 
 import android.annotation.SuppressLint;
-import android.graphics.Color;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -20,8 +19,8 @@ import me.ash.resonance.song.Song;
 public class AlphabetSidebarHelper {
 
   private static final String[] LETTERS = {
-          "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
-          "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"
+      "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+      "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"
   };
   private final LinearLayout sidebar;
   private final RecyclerView recyclerView;
@@ -42,18 +41,18 @@ public class AlphabetSidebarHelper {
       String title = songs.get(i).title;
       if (title == null || title.isEmpty()) continue;
       String letter = Character.isLetter(title.charAt(0))
-              ? title.substring(0, 1).toUpperCase() : "#";
+          ? title.substring(0, 1).toUpperCase() : "#";
       if (!letterMap.containsKey(letter)) letterMap.put(letter, i);
     }
 
     for (String letter : LETTERS) {
       TextView tv = new TextView(sidebar.getContext());
       tv.setLayoutParams(new LinearLayout.LayoutParams(
-              LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+          LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
       tv.setText(letter);
       tv.setTextSize(9f);
       tv.setGravity(Gravity.CENTER);
-      tv.setTextColor(Color.WHITE);
+      tv.setTextColor(me.ash.resonance.theme.ThemeColors.get(tv.getContext(), me.ash.resonance.R.attr.rsTextSecondary));
       tv.setTag(letter);
       sidebar.addView(tv);
     }
@@ -68,7 +67,7 @@ public class AlphabetSidebarHelper {
       if (index >= 0 && index < letterCount) {
         String letter = LETTERS[index];
         if (event.getAction() == MotionEvent.ACTION_DOWN ||
-                event.getAction() == MotionEvent.ACTION_MOVE) {
+            event.getAction() == MotionEvent.ACTION_MOVE) {
           scrollToLetter(letter);
           updateHighlight(index);
         }
@@ -88,7 +87,7 @@ public class AlphabetSidebarHelper {
     String title = songs.get(firstVisiblePos).title;
     if (title != null && !title.isEmpty()) {
       currentLetter = Character.isLetter(title.charAt(0))
-              ? title.substring(0, 1).toUpperCase() : "#";
+          ? title.substring(0, 1).toUpperCase() : "#";
     }
 
     for (int i = 0; i < LETTERS.length; i++) {

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/suggestRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?attr/rsSheetBackground"
-    android:orientation="vertical"
-    android:paddingBottom="8dp">
+    android:orientation="vertical">
 
   <!-- Drag handle -->
   <View
@@ -22,11 +22,21 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:paddingHorizontal="20dp"
-      android:paddingBottom="12dp"
       android:text="Suggested songs"
       android:textColor="?attr/rsTextPrimary"
       android:textSize="18sp"
       android:textStyle="bold" />
+
+  <TextView
+      android:id="@+id/tvSuggestSubtitle"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:paddingHorizontal="20dp"
+      android:paddingTop="2dp"
+      android:paddingBottom="10dp"
+      android:text="Tap to preview · long-press to select"
+      android:textColor="?attr/rsTextMuted"
+      android:textSize="12sp" />
 
   <!-- Loading state: spinner + hint text -->
   <ProgressBar
@@ -62,34 +72,49 @@
       android:textColor="?attr/rsTextMuted"
       android:visibility="gone" />
 
-  <!-- Results list -->
+  <!-- Results list (same rows as the search screen) -->
   <androidx.recyclerview.widget.RecyclerView
       android:id="@+id/rvSuggestions"
       android:layout_width="match_parent"
       android:layout_height="0dp"
       android:layout_weight="1"
       android:clipToPadding="false"
-      android:maxHeight="420dp"
       android:paddingBottom="4dp"
       android:visibility="gone" />
 
-  <!-- Divider -->
-  <View
-      android:layout_width="match_parent"
-      android:layout_height="1dp"
-      android:layout_marginTop="4dp"
-      android:background="?attr/rsDivider" />
-
-  <!-- Add selected button -->
-  <Button
-      android:id="@+id/btnAddSelected"
+  <!-- Selection bar: appears once something is selected -->
+  <LinearLayout
+      android:id="@+id/suggestSelectionBar"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_marginHorizontal="16dp"
-      android:layout_marginTop="10dp"
-      android:layout_marginBottom="8dp"
-      android:enabled="false"
-      android:text="Add selected"
-      android:visibility="gone" />
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingHorizontal="16dp"
+      android:paddingVertical="8dp"
+      android:visibility="gone">
+
+    <TextView
+        android:id="@+id/tvSuggestSelCount"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textColor="?attr/rsTextPrimary"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/btnSuggestDownload"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Download" />
+
+    <Button
+        android:id="@+id/btnAddSelected"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:text="Add" />
+  </LinearLayout>
 
 </LinearLayout>

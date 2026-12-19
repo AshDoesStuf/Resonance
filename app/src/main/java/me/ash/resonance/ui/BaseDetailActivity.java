@@ -29,7 +29,7 @@ import me.ash.resonance.playlist.PlaylistDetailAdapter;
 import me.ash.resonance.queue.QueueManager;
 import me.ash.resonance.song.Song;
 
-public abstract class BaseDetailActivity extends AppCompatActivity {
+public abstract class BaseDetailActivity extends AppCompatActivity implements MotionManager.OwnsTransition {
 
   protected MediaController controller;
   protected List<Song> currentSongs;

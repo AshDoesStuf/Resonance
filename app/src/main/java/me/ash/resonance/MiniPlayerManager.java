@@ -57,6 +57,8 @@ public class MiniPlayerManager {
   private Player.Listener playerListener;
   private BlurBehindView miniBlurBehind;
   private boolean userPaused = false;
+  private int navInset = 0;
+  private PlayerPosition currentPos = PlayerPosition.FLOATING;
   private androidx.lifecycle.Observer<PlayerPosition> positionObserver;
 
   private android.media.AudioDeviceCallback audioDeviceCallback;
@@ -92,6 +94,17 @@ public class MiniPlayerManager {
     miniQueue = activity.findViewById(R.id.miniQueue);
     miniBluetoothIcon = activity.findViewById(R.id.miniBluetoothIcon);
     miniBlurBehind = activity.findViewById(R.id.miniBlurBehind);
+
+    // Track the *visible* navigation-bar height (0 while it is hidden) so the docked player
+    // sits flush at the bottom instead of padding for a bar that isn't there.
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(miniPlayer, (v, insets) -> {
+      int n = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom;
+      if (n != navInset) {
+        navInset = n;
+        applyPosition(currentPos);
+      }
+      return insets;
+    });
 
     miniPlay.setOnClickListener(v -> session.playPause());
     miniNext.setOnClickListener(v -> session.next());
@@ -157,6 +170,7 @@ public class MiniPlayerManager {
 
   private void applyPosition(PlayerPosition pos) {
     if (miniPlayer == null) return;
+    currentPos = pos;
 
     float density = activity.getResources().getDisplayMetrics().density;
     int dp16 = Math.round(16 * density);
@@ -167,68 +181,50 @@ public class MiniPlayerManager {
     if (pos == PlayerPosition.DOCKED) {
       applyDockedShape();
 
+      // Edge to edge, glued to the bottom. The height grows by the nav-bar inset (if it is
+      // showing) so the controls keep their full 68dp instead of being squeezed.
       lp.leftMargin = 0;
       lp.rightMargin = 0;
       lp.bottomMargin = 0;
+      lp.height = Math.round(68 * density) + navInset;
       miniPlayer.setLayoutParams(lp);
-      miniPlayer.setElevation(0f);
-
-      // Push content up above the nav bar so nothing hides behind it
-      int navBarHeight = getNavBarHeight();
-      miniPlayer.setPadding(0, 0, 0, navBarHeight);
+      miniPlayer.setPadding(0, 0, 0, navInset);
 
     } else {
-      applyFloatingShape();   // un-comment this
+      applyFloatingShape();
 
       lp.leftMargin = dp16;
       lp.rightMargin = dp16;
-      lp.bottomMargin = dp16;
+      lp.bottomMargin = dp16 + navInset;
+      lp.height = Math.round(76 * density);
       miniPlayer.setLayoutParams(lp);
-      miniPlayer.setElevation(0f);
-
       miniPlayer.setPadding(0, 0, 0, 0);
     }
+    miniPlayer.setElevation(0f);
   }
 
   /**
-   * Docked: flat on the bottom, rounded on the top, no pill outline border.
-   * The background becomes a plain surface-coloured rectangle with only
-   * top corners rounded so it merges flush with the nav bar.
+   * Docked: a flat, opaque bar flush with the bottom edge and both sides, separated from the
+   * content by a hairline. No corners, no blur, no pill border.
    */
   private void applyDockedShape() {
-    float density = activity.getResources().getDisplayMetrics().density;
-    // Match the pill's full corner radius for the top; 0 for bottom
-    float topRadius = 28 * density;
+    GradientDrawable fill = new GradientDrawable();
+    fill.setColor(me.ash.resonance.theme.ThemeColors.get(activity, R.attr.rsBgCard) | 0xFF000000);
 
-    GradientDrawable bg = new GradientDrawable();
-    bg.setColor(me.ash.resonance.theme.ThemeColors.get(activity, R.attr.rsBgCard));
-    bg.setAlpha(10);
-    bg.setCornerRadii(new float[]{
-            topRadius, topRadius,   // top-left
-            topRadius, topRadius,   // top-right
-            0f, 0f,                 // bottom-right  ← flush
-            0f, 0f                  // bottom-left   ← flush
-    });
-    miniPlayer.setBackground(bg);
+    GradientDrawable line = new GradientDrawable();
+    line.setColor(me.ash.resonance.theme.ThemeColors.get(activity, R.attr.rsDivider));
 
-    // Clip children to the same top-rounded, bottom-flat shape
-    miniPlayer.setOutlineProvider(new ViewOutlineProvider() {
-      @Override
-      public void getOutline(View view, Outline outline) {
-        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + (int) topRadius,
-                topRadius);
-      }
-    });
-    miniPlayer.setClipToOutline(true);
+    android.graphics.drawable.LayerDrawable layers =
+            new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{fill, line});
+    layers.setLayerHeight(1, Math.max(1, Math.round(activity.getResources().getDisplayMetrics().density)));
+    layers.setLayerGravity(1, android.view.Gravity.TOP | android.view.Gravity.FILL_HORIZONTAL);
+    miniPlayer.setBackground(layers);
 
-    // Remove the pill-border foreground — it would draw rounded corners on all sides
     miniPlayer.setForeground(null);
+    miniPlayer.setOutlineProvider(ViewOutlineProvider.BOUNDS);
+    miniPlayer.setClipToOutline(false);
 
-    // Blur view follows the same clip
-    if (miniBlurBehind != null) {
-      miniBlurBehind.setOutlineProvider(miniPlayer.getOutlineProvider());
-      miniBlurBehind.setClipToOutline(true);
-    }
+    if (miniBlurBehind != null) miniBlurBehind.setVisibility(View.GONE);
   }
 
   /**
@@ -255,18 +251,15 @@ public class MiniPlayerManager {
     miniPlayer.setClipToOutline(true);
 
     if (miniBlurBehind != null) {
+      miniBlurBehind.setVisibility(View.VISIBLE);
       miniBlurBehind.setOutlineProvider(pillOutline);
       miniBlurBehind.setClipToOutline(true);
     }
   }
 
-  /**
-   * Returns the system navigation bar height in pixels, or 0 if gesture nav is active.
-   */
-  private int getNavBarHeight() {
-    int resourceId = activity.getResources()
-            .getIdentifier("navigation_bar_height", "dimen", "android");
-    return resourceId > 0 ? activity.getResources().getDimensionPixelSize(resourceId) : 0;
+  /** Reveals the player with a slide-up the first time something starts playing. */
+  private void showMini() {
+    me.ash.resonance.ui.Motion.slideUpShow(miniPlayer);
   }
 
   private void attachPlayerListener() {
@@ -276,7 +269,11 @@ public class MiniPlayerManager {
         if (activity.isDestroyed()) return;
         if (item != null) {
           updateUI(item);
-          miniPlayer.setVisibility(View.VISIBLE);
+          showMini();
+          if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+            me.ash.resonance.ui.Motion.refreshFade(miniTitle);
+            me.ash.resonance.ui.Motion.refreshFade(miniArtist);
+          }
           if (miniBlurBehind != null) miniBlurBehind.refresh();
         }
       }
@@ -293,6 +290,7 @@ public class MiniPlayerManager {
         miniPlay.setImageResource(isPlaying
                 ? R.drawable.ic_pause
                 : R.drawable.ic_play);
+        me.ash.resonance.ui.Motion.pop(miniPlay);
       }
 
       @Override
@@ -302,7 +300,7 @@ public class MiniPlayerManager {
           MediaItem item = controller.getCurrentMediaItem();
           if (item != null) {
             updateUI(item);
-            miniPlayer.setVisibility(View.VISIBLE);
+            showMini();
             miniPlayer.post(() -> {
               if (miniBlurBehind != null)
                 miniBlurBehind.refresh();
@@ -317,7 +315,7 @@ public class MiniPlayerManager {
         MediaItem item = controller.getCurrentMediaItem();
         if (item != null && miniPlayer.getVisibility() != View.VISIBLE) {
           updateUI(item);
-          miniPlayer.setVisibility(View.VISIBLE);
+          showMini();
           miniPlayer.post(() -> {
             if (miniBlurBehind != null)
               miniBlurBehind.refresh();

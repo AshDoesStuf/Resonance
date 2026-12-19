@@ -35,21 +35,17 @@ public class BlurBehindView extends View {
   // Matches the AOSP guidance: ~80px gives a good frosted-glass effect.
   // Converted to a density-aware value so it reads consistently across devices.
   private static final float BLUR_RADIUS_DP = 28f;
-
-  // Single translucent tint — dark enough for text legibility, light enough
-  // that the blurred content still reads through.
-  // Increased opacity for a denser "acrylic" feel (approx 70%).
-  private static final int TINT_COLOR = 0xB3121212;
-
-  // 1dp hairline at ~20% white — the single most important "glass" cue.
-  private static final int BORDER_COLOR = 0x33FFFFFF;
-
   private final Paint backdropPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
   private final Paint overlayPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Path clipPath = new Path();
   private final Path borderPath = new Path();
-
+  // Single translucent tint — dark enough for text legibility, light enough
+  // that the blurred content still reads through.
+  // Increased opacity for a denser "acrylic" feel (approx 70%).
+  private int tintColor = 0xB3121212; // rebuilt from rsBgPrimary in init()
+  // 1dp hairline at ~20% white — the single most important "glass" cue.
+  private int borderColor = 0x33FFFFFF; // rsGlassBorder in init()
   private Bitmap capturedBackdrop;
   private Canvas captureCanvas;
   private boolean capturing = false;
@@ -82,7 +78,10 @@ public class BlurBehindView extends View {
     float density = getResources().getDisplayMetrics().density;
     borderPaint.setStyle(Paint.Style.STROKE);
     borderPaint.setStrokeWidth(density); // 1dp
-    borderPaint.setColor(BORDER_COLOR);
+    tintColor = androidx.core.graphics.ColorUtils.setAlphaComponent(
+        me.ash.resonance.theme.ThemeColors.get(getContext(), me.ash.resonance.R.attr.rsBgPrimary), 0xB3);
+    borderColor = me.ash.resonance.theme.ThemeColors.get(getContext(), me.ash.resonance.R.attr.rsGlassBorder);
+    borderPaint.setColor(borderColor);
   }
 
   /**
@@ -172,7 +171,7 @@ public class BlurBehindView extends View {
     canvas.restore();
 
     // Single translucent tint for legibility.
-    canvas.drawColor(TINT_COLOR);
+    canvas.drawColor(tintColor);
 
     // Subtle top-edge specular ("lit rim").
     // Reduced height and opacity to prevent "glow" on small components.

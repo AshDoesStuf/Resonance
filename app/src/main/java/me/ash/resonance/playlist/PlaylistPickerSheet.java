@@ -67,7 +67,8 @@ public class PlaylistPickerSheet extends BottomSheetDialogFragment {
           BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
           // Using reflection or checking if method exists if compile errors persist, 
           // but usually available in recent versions.
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
       }
     }
 
@@ -88,7 +89,7 @@ public class PlaylistPickerSheet extends BottomSheetDialogFragment {
 
     LinearLayout listContainer = view.findViewById(R.id.playlistListContainer);
     view.findViewById(R.id.btnNewPlaylist).setOnClickListener(v ->
-            showCreateDialog(mediaId, listContainer));
+        showCreateDialog(mediaId, listContainer));
 
     populateList(listContainer, mediaId);
   }
@@ -101,7 +102,7 @@ public class PlaylistPickerSheet extends BottomSheetDialogFragment {
     if (all.isEmpty()) {
       TextView empty = new TextView(requireContext());
       empty.setText("No playlists yet. Create one!");
-      empty.setTextColor(0xFF888899);
+      empty.setTextColor(me.ash.resonance.theme.ThemeColors.get(requireContext(), me.ash.resonance.R.attr.rsTextMuted));
       empty.setPadding(64, 32, 64, 32);
       container.addView(empty);
       return;
@@ -109,7 +110,7 @@ public class PlaylistPickerSheet extends BottomSheetDialogFragment {
 
     for (String name : all.keySet()) {
       View row = LayoutInflater.from(requireContext())
-              .inflate(R.layout.item_playlist_row, container, false);
+          .inflate(R.layout.item_playlist_row, container, false);
 
       TextView tvName = row.findViewById(R.id.tvPlaylistName);
       TextView tvCheck = row.findViewById(R.id.tvPlaylistCheck);
@@ -133,17 +134,17 @@ public class PlaylistPickerSheet extends BottomSheetDialogFragment {
     input.setHint("Playlist name");
 
     new ResonanceDialog.Builder(requireContext())
-            .setTitle("New Playlist")
-            .setView(input)
-            .setPositiveButton("Create", (d, w) -> {
-              String name = input.getText().toString().trim();
-              if (name.isEmpty()) return;
-              PlaylistManager.get(requireContext()).createPlaylist(name);
-              PlaylistManager.get(requireContext()).addToPlaylist(name, mediaId);
-              Toast.makeText(requireContext(), "Created & added to " + name, Toast.LENGTH_SHORT).show();
-              populateList(container, mediaId);
-            })
-            .setNegativeButton("Cancel", null)
-            .show();
+        .setTitle("New Playlist")
+        .setView(input)
+        .setPositiveButton("Create", (d, w) -> {
+          String name = input.getText().toString().trim();
+          if (name.isEmpty()) return;
+          PlaylistManager.get(requireContext()).createPlaylist(name);
+          PlaylistManager.get(requireContext()).addToPlaylist(name, mediaId);
+          Toast.makeText(requireContext(), "Created & added to " + name, Toast.LENGTH_SHORT).show();
+          populateList(container, mediaId);
+        })
+        .setNegativeButton("Cancel", null)
+        .show();
   }
 }
