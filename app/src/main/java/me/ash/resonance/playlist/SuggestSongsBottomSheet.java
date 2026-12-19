@@ -68,6 +68,7 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
   private TextView tvSelCount;
   private Button btnAddSelected;
   private Button btnDownloadSelected;
+  private Button btnDownloadAddSelected;
   private SearchResultAdapter adapter;
   private SelectionManager<String> selection;
   /** Tracks currently listed (already filtered against the playlist). */
@@ -126,6 +127,7 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
     tvSelCount = view.findViewById(R.id.tvSuggestSelCount);
     btnAddSelected = view.findViewById(R.id.btnAddSelected);
     btnDownloadSelected = view.findViewById(R.id.btnSuggestDownload);
+    btnDownloadAddSelected = view.findViewById(R.id.btnSuggestDownloadAdd);
 
     if (playlistName == null && getArguments() != null) {
       playlistName = getArguments().getString(ARG_PLAYLIST_NAME, "");
@@ -158,6 +160,7 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
       for (YtTrack t : selectedTracks()) downloadTrack(t);
       selection.clear();
     });
+    btnDownloadAddSelected.setOnClickListener(v -> downloadAndAddToPlaylist(selectedTracks()));
 
     setState(State.LOADING);
     loadSuggestions();
@@ -208,6 +211,7 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
     menu.getMenu().add(0, 0, 0, "Preview");
     menu.getMenu().add(0, 1, 0, "Add to " + playlistName);
     menu.getMenu().add(0, 2, 0, "Download");
+    menu.getMenu().add(0, 5, 0, "Download & add to " + playlistName);
     menu.getMenu().add(0, 3, 0, "Play next");
     menu.getMenu().add(0, 4, 0, "Add to queue");
     menu.setOnMenuItemClickListener(item -> {
@@ -215,6 +219,7 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
         case 0: SuggestionActions.preview(requireContext(), track); return true;
         case 1: addToPlaylist(java.util.Collections.singletonList(track)); return true;
         case 2: downloadTrack(track); return true;
+        case 5: downloadAndAddToPlaylist(java.util.Collections.singletonList(track)); return true;
         case 3: SuggestionActions.playNext(requireContext(), track); return true;
         case 4: SuggestionActions.addToQueue(requireContext(), track); return true;
         default: return false;
@@ -237,18 +242,57 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
   private void addToPlaylist(List<YtTrack> tracks) {
     if (tracks.isEmpty()) return;
     android.content.Context app = requireContext().getApplicationContext();
-    SuggestionActions.addToPlaylist(app, playlistName, tracks, () -> {
-      invalidateCache(playlistName);
-      if (!isAdded()) return;
-      Toast.makeText(app, "Added " + tracks.size() + " to " + playlistName, Toast.LENGTH_SHORT).show();
-      if (getActivity() instanceof OnSuggestionsAddedListener) {
-        ((OnSuggestionsAddedListener) getActivity()).onSuggestionsAdded(tracks);
-      }
-      selection.clear();
-      List<YtTrack> remaining = new ArrayList<>(shown);
-      remaining.removeAll(tracks);
-      showResults(remaining);
-    });
+    SuggestionActions.addToPlaylist(app, playlistName, tracks, () ->
+        onTracksAdded(tracks, "Added " + tracks.size() + " to " + playlistName));
+  }
+
+  /**
+   * Downloads tracks and adds each downloaded file to this playlist, so they play offline.
+   * Each track leaves the list as soon as its own download finishes; a failed download stays
+   * in the list (and out of the playlist) so it can be retried.
+   */
+  private void downloadAndAddToPlaylist(List<YtTrack> tracks) {
+    if (tracks.isEmpty()) return;
+    android.content.Context app = requireContext().getApplicationContext();
+
+    // Don't start a second download of a track that is already in flight.
+    List<YtTrack> toStart = new ArrayList<>();
+    for (YtTrack t : tracks) if (!t.isDownloading) toStart.add(t);
+    if (toStart.isEmpty()) return;
+
+    if (toStart.size() > 1) {
+      Toast.makeText(app, "Downloading " + toStart.size() + " songs to add to " + playlistName,
+          Toast.LENGTH_SHORT).show();
+    }
+    selection.clear();
+
+    for (YtTrack track : toStart) {
+      SuggestionActions.downloadAndAddToPlaylist(app, playlistName, track,
+          () -> {
+            if (isAdded() && adapter != null) adapter.notifyYtTrackChanged(track);
+          },
+          () -> onTracksAdded(java.util.Collections.singletonList(track),
+              toStart.size() == 1 ? "Downloaded and added to " + playlistName : null));
+    }
+  }
+
+  /**
+   * Shared tail of every "added to playlist" path: refresh the suggestion cache, tell the host
+   * screen, and drop the tracks from the list. {@code message} may be null for no toast.
+   */
+  private void onTracksAdded(List<YtTrack> tracks, @Nullable String message) {
+    invalidateCache(playlistName);
+    if (!isAdded()) return;
+    if (message != null) {
+      Toast.makeText(requireContext().getApplicationContext(), message, Toast.LENGTH_SHORT).show();
+    }
+    if (getActivity() instanceof OnSuggestionsAddedListener) {
+      ((OnSuggestionsAddedListener) getActivity()).onSuggestionsAdded(tracks);
+    }
+    selection.clear();
+    List<YtTrack> remaining = new ArrayList<>(shown);
+    remaining.removeAll(tracks);
+    showResults(remaining);
   }
 
   // ── Selection callback ────────────────────────────────────────────────────

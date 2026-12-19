@@ -87,34 +87,49 @@
       android:id="@+id/suggestSelectionBar"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:gravity="center_vertical"
-      android:orientation="horizontal"
+      android:orientation="vertical"
       android:paddingHorizontal="16dp"
       android:paddingVertical="8dp"
       android:visibility="gone">
 
-    <TextView
-        android:id="@+id/tvSuggestSelCount"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:textColor="?attr/rsTextPrimary"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/btnSuggestDownload"
-        style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Download" />
+      <TextView
+          android:id="@+id/tvSuggestSelCount"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:textColor="?attr/rsTextPrimary"
+          android:textSize="14sp"
+          android:textStyle="bold" />
 
+      <Button
+          android:id="@+id/btnSuggestDownload"
+          style="@style/Widget.Material3.Button.TextButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="Download" />
+
+      <Button
+          android:id="@+id/btnAddSelected"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="8dp"
+          android:text="Add" />
+    </LinearLayout>
+
+    <!-- Download, then add the downloaded file to the playlist (plays offline) -->
     <Button
-        android:id="@+id/btnAddSelected"
-        android:layout_width="wrap_content"
+        android:id="@+id/btnSuggestDownloadAdd"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:text="Add" />
+        android:layout_marginTop="4dp"
+        android:text="Download &amp; add to playlist" />
   </LinearLayout>
 
 </LinearLayout>

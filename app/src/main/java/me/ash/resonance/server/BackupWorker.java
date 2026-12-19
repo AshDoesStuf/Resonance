@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.pm.ServiceInfo;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.PowerManager;
 import android.provider.MediaStore;
 import android.util.Log;
 
@@ -37,19 +38,90 @@ import me.ash.resonance.util.HashUtils;
 
 public class BackupWorker extends Worker {
   private static final String TAG = "BackupWorker";
+
+  /**
+   * Safety net so a hung run can't hold the CPU awake forever. Matches the 6h limit Android 15
+   * puts on dataSync foreground services.
+   */
+  private static final long WAKE_LOCK_TIMEOUT_MS = 6L * 60 * 60 * 1000;
+
   private final ServerRepository repository;
   private final AppDatabase db;
+  /** Uploads: network-bound, so a small fixed pool is plenty. */
   private final ExecutorService ioExecutor;
+  /** Hashing: disk + CPU bound, so scale with the device. */
+  private final ExecutorService hashExecutor;
+  private PowerManager.WakeLock wakeLock;
 
   public BackupWorker(@NonNull Context context, @NonNull WorkerParameters workerParams) {
     super(context, workerParams);
     this.repository = ServerRepository.get(context);
     this.db = AppDatabase.get(context);
     this.ioExecutor = Executors.newFixedThreadPool(4);
+    int cores = Runtime.getRuntime().availableProcessors();
+    this.hashExecutor = Executors.newFixedThreadPool(Math.min(8, Math.max(4, cores)));
   }
 
   public static void forgetLastBackup(Context context) {
     context.getSharedPreferences("backup_state", Context.MODE_PRIVATE).edit().clear().apply();
+  }
+
+  /**
+   * Required for expedited work on Android 11 and below (WorkManager throws without it), and used
+   * as the notification if the system promotes this worker to a foreground service itself.
+   */
+  @NonNull
+  @Override
+  public ForegroundInfo getForegroundInfo() {
+    return createForegroundInfo("Library sync");
+  }
+
+  @Override
+  public void onStopped() {
+    super.onStopped();
+    // Interrupt in-flight hashing/uploads instead of letting them run on after a cancel.
+    hashExecutor.shutdownNow();
+    ioExecutor.shutdownNow();
+    releaseWakeLock();
+  }
+
+  /**
+   * A foreground service keeps the process alive, but not the CPU: with the screen off the device
+   * can still suspend mid-hash. A partial wake lock keeps the CPU running for the length of the run.
+   */
+  private void acquireWakeLock() {
+    try {
+      PowerManager pm = (PowerManager) getApplicationContext().getSystemService(Context.POWER_SERVICE);
+      if (pm == null) return;
+      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Resonance:BackupWorker");
+      wakeLock.setReferenceCounted(false);
+      wakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
+    } catch (Exception e) {
+      Log.w(TAG, "Could not acquire wake lock", e);
+    }
+  }
+
+  private void releaseWakeLock() {
+    PowerManager.WakeLock lock = wakeLock;
+    if (lock != null && lock.isHeld()) {
+      try {
+        lock.release();
+      } catch (Exception ignored) {
+      }
+    }
+  }
+
+  /**
+   * Starts the foreground service and waits for the result. setForegroundAsync fails silently if
+   * Android refuses to start a foreground service from the background, which would leave the work
+   * running as a plain job that gets stopped when the device sleeps, so surface that in the log.
+   */
+  private void promoteToForeground(String text) {
+    try {
+      setForegroundAsync(createForegroundInfo(text)).get();
+    } catch (Exception e) {
+      Log.w(TAG, "Could not run as a foreground service; backup may be stopped when the device sleeps", e);
+    }
   }
 
   @NonNull
@@ -63,7 +135,8 @@ public class BackupWorker extends Worker {
       long signature = signatureOf(localSongs);
       if (signature == prefs.getLong("signature", 0)) return Result.success();
 
-      setForegroundAsync(createForegroundInfo("Starting local backup..."));
+      acquireWakeLock();
+      promoteToForeground("Starting local backup...");
       processSongs(localSongs);
 
       // Only remember this state if every song actually made it through
@@ -81,7 +154,9 @@ public class BackupWorker extends Worker {
       me.ash.resonance.MusicLoader.invalidate();
       return Result.retry();
     } finally {
-      ioExecutor.shutdown();
+      hashExecutor.shutdownNow();
+      ioExecutor.shutdownNow();
+      releaseWakeLock();
     }
   }
 
@@ -108,30 +183,41 @@ public class BackupWorker extends Worker {
     int total = songs.size();
     AtomicInteger current = new AtomicInteger(0);
 
+    // Load the whole hash cache once rather than one Room query per song. On a library that is
+    // already hashed this makes the "hashing" phase near-instant.
+    Map<Long, LocalFileHashEntity> cache = new HashMap<>();
+    for (LocalFileHashEntity h : db.localFileHashDao().getAll()) cache.put(h.localId, h);
+
+    // Queue every hash up front. The hash pool keeps working ahead through the library while the
+    // loop below is busy checking/uploading earlier batches, so disk and network overlap instead
+    // of taking turns.
+    List<Future<?>> hashFutures = new ArrayList<>(total);
+    for (LocalSongInfo song : songs) {
+      hashFutures.add(hashExecutor.submit(() -> {
+        if (isStopped()) return;
+        updateHash(song, cache);
+        int c = current.incrementAndGet();
+        if (c % 10 == 0 || c == total) {
+          updateProgress("Hashing: " + c + "/" + total, c, total);
+        }
+      }));
+    }
+
     for (int i = 0; i < songs.size(); i += 100) {
       if (isStopped()) break;
       int end = Math.min(i + 100, songs.size());
       List<LocalSongInfo> batch = new ArrayList<>(songs.subList(i, end));
 
-      // 1. Hash batch in parallel
-      List<Future<?>> hashFutures = new ArrayList<>();
-      for (LocalSongInfo song : batch) {
-        hashFutures.add(ioExecutor.submit(() -> {
-          updateHash(song);
-          int c = current.incrementAndGet();
-          if (c % 10 == 0 || c == total) {
-            updateProgress("Hashing: " + c + "/" + total, c, total);
-          }
-        }));
-      }
-
-      for (Future<?> f : hashFutures) {
+      // 1. Wait for this batch's hashes (later batches are already being hashed)
+      for (Future<?> f : hashFutures.subList(i, end)) {
         try {
           f.get();
         } catch (Exception e) {
+          if (isStopped()) return;
           Log.e(TAG, "Hash failed", e);
         }
       }
+      if (isStopped()) break;
 
       // 2. Check and Upload batch
       checkAndUploadBatch(batch);
@@ -167,14 +253,14 @@ public class BackupWorker extends Worker {
     }
   }
 
-  private void updateHash(LocalSongInfo song) {
+  private void updateHash(LocalSongInfo song, Map<Long, LocalFileHashEntity> cache) {
     LocalFileHashDao hashDao = db.localFileHashDao();
-    LocalFileHashEntity cached = hashDao.get(song.localId);
+    LocalFileHashEntity cached = cache.get(song.localId);
 
     if (cached != null && cached.size == song.size && cached.dateModified == song.dateModified) {
       song.contentHash = cached.contentHash;
     } else {
-      String hash = HashUtils.calculateSHA256(getApplicationContext(), song.uri);
+      String hash = HashUtils.calculateSHA256(getApplicationContext(), song.uri, this::isStopped);
       if (hash != null) {
         song.contentHash = hash;
         LocalFileHashEntity entity = new LocalFileHashEntity();
