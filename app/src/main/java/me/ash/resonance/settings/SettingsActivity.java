@@ -142,6 +142,57 @@ public class SettingsActivity extends AppCompatActivity {
     });
   }
 
+  private void showRestoreFromServerDialog() {
+    android.widget.Toast.makeText(this, "Checking server...", android.widget.Toast.LENGTH_SHORT).show();
+    new Thread(() -> {
+      try {
+        java.util.List<me.ash.resonance.server.ServerRepository.RemotePlaylist> missing =
+            me.ash.resonance.playlist.PlaylistRestorer.findMissing(this);
+
+        runOnUiThread(() -> {
+          if (missing.isEmpty()) {
+            android.widget.Toast.makeText(this, "Nothing to restore", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+          }
+          String[] labels = new String[missing.size()];
+          boolean[] checked = new boolean[missing.size()];
+          for (int i = 0; i < labels.length; i++) {
+            labels[i] = missing.get(i).name + " (" + missing.get(i).trackCount + ")";
+            checked[i] = true;
+          }
+          new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+              .setTitle("Restore from server")
+              .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+              .setPositiveButton("Restore", (d, w) -> restoreSelected(missing, checked))
+              .setNegativeButton("Cancel", null)
+              .show();
+        });
+      } catch (Exception e) {
+        runOnUiThread(() -> android.widget.Toast.makeText(this,
+            "Couldn't reach server: " + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show());
+      }
+    }).start();
+  }
+
+  private void restoreSelected(
+      java.util.List<me.ash.resonance.server.ServerRepository.RemotePlaylist> missing,
+      boolean[] checked) {
+    new Thread(() -> {
+      int done = 0;
+      for (int i = 0; i < missing.size(); i++) {
+        if (!checked[i]) continue;
+        try {
+          me.ash.resonance.playlist.PlaylistRestorer.restore(this, missing.get(i));
+          done++;
+        } catch (Exception ignored) {
+        }
+      }
+      final int count = done;
+      runOnUiThread(() -> android.widget.Toast.makeText(this,
+          "Restored " + count + " playlist(s)", android.widget.Toast.LENGTH_SHORT).show());
+    }).start();
+  }
+
   private void doExportPlaylists(android.net.Uri uri) {
     new Thread(() -> {
       try {
@@ -521,6 +572,10 @@ public class SettingsActivity extends AppCompatActivity {
     if (storage.isConfigured()) {
       etServerUrl.setText(storage.getBaseUrl());
       btnServerSync.setVisibility(View.VISIBLE);
+      View btnRestore = findViewById(R.id.btnRestoreFromServer);
+      btnRestore.setVisibility(View.VISIBLE);
+      btnRestore.setOnClickListener(v -> showRestoreFromServerDialog());
+
       tvServerStatus.setVisibility(View.VISIBLE);
       tvServerStatus.setText("Connected");
     }

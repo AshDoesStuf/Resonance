@@ -58,6 +58,11 @@ public class ResonanceApp extends Application {
     createNotificationChannels();
     me.ash.resonance.server.ServerRepository.get(this).sync();
 
+    me.ash.resonance.metadata.MetadataRepository.get(this).scheduleEnrichment();
+    if (me.ash.resonance.recommend.TasteProfile.needsRefresh(this)) {
+      me.ash.resonance.recommend.TasteSyncWorker.syncNow(this);
+    }
+
     registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
       @Override
       public void onActivityPostCreated(android.app.Activity activity, android.os.Bundle b) {

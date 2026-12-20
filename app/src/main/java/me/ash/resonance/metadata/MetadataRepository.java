@@ -22,7 +22,10 @@ public class MetadataRepository {
   private final WorkManager workManager;
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
+  private final Context appContext;
+
   private MetadataRepository(Context context) {
+    appContext = context.getApplicationContext();
     dao = AppDatabase.get(context).songMetadataDao();
     workManager = WorkManager.getInstance(context);
   }
@@ -68,6 +71,10 @@ public class MetadataRepository {
   }
 
   public void scheduleEnrichment() {
+    // Also keeps the daily taste-profile refresh scheduled (idempotent, no-op if
+    // ListenBrainz isn't configured in local.properties).
+    me.ash.resonance.recommend.TasteSyncWorker.schedule(appContext);
+
     Constraints constraints = new Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build();

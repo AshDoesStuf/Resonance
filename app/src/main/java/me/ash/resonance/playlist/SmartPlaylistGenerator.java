@@ -10,6 +10,7 @@ import me.ash.resonance.MusicLoader;
 import me.ash.resonance.db.AppDatabase;
 import me.ash.resonance.db.SongMetadataDao;
 import me.ash.resonance.db.SongMetadataEntity;
+import me.ash.resonance.recommend.RecommendationEngine;
 import me.ash.resonance.song.Song;
 
 public class SmartPlaylistGenerator {
@@ -50,10 +51,18 @@ public class SmartPlaylistGenerator {
   }
 
   /**
-   * Generates a "Discovery" mix of tracks that have been enriched but not played much.
+   * Generates a "Discovery" mix: enriched tracks you've never played that best match your taste
+   * (local listening + Last.fm/Spotify history). Cached metadata only.
    */
   public static List<Song> generateDiscoveryMix(Context context) {
-    // Implementation would use both Metadata and PlaybackStats
-    return new ArrayList<>();
+    return RecommendationEngine.discovery(context, 50);
+  }
+
+  /**
+   * Generates a "For You" mix: your library ranked by taste profile, favouring songs you
+   * haven't just played. Cached metadata only.
+   */
+  public static List<Song> generateForYouMix(Context context) {
+    return RecommendationEngine.forYou(context, 50);
   }
 }

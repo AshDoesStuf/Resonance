@@ -204,12 +204,12 @@
               android:layout_height="wrap_content"
               android:background="@drawable/glass_pill"
               android:hint="Server URL (e.g. http://10.0.0.5:8080)"
+              android:importantForAutofill="no"
               android:inputType="textUri"
               android:padding="12dp"
               android:textColor="?attr/rsTextPrimary"
               android:textColorHint="?attr/rsTextMuted"
-              android:textSize="14sp"
-              android:importantForAutofill="no" />
+              android:textSize="14sp" />
 
           <EditText
               android:id="@+id/etServerUsername"
@@ -218,12 +218,12 @@
               android:layout_marginTop="12dp"
               android:background="@drawable/glass_pill"
               android:hint="Username"
+              android:importantForAutofill="no"
               android:inputType="text"
               android:padding="12dp"
               android:textColor="?attr/rsTextPrimary"
               android:textColorHint="?attr/rsTextMuted"
-              android:textSize="14sp"
-              android:importantForAutofill="no" />
+              android:textSize="14sp" />
 
           <EditText
               android:id="@+id/etServerPassword"
@@ -232,12 +232,12 @@
               android:layout_marginTop="12dp"
               android:background="@drawable/glass_pill"
               android:hint="Password"
+              android:importantForAutofill="no"
               android:inputType="textPassword"
               android:padding="12dp"
               android:textColor="?attr/rsTextPrimary"
               android:textColorHint="?attr/rsTextMuted"
-              android:textSize="14sp"
-              android:importantForAutofill="no" />
+              android:textSize="14sp" />
 
           <LinearLayout
               android:layout_width="match_parent"
@@ -266,6 +266,20 @@
                 android:background="@drawable/btn_primary_bg"
                 android:gravity="center"
                 android:text="Sync Now"
+                android:textColor="?attr/rsTextPrimary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/btnRestoreFromServer"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:background="@drawable/btn_primary_bg"
+                android:gravity="center"
+                android:text="Restore"
                 android:textColor="?attr/rsTextPrimary"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -562,8 +576,8 @@
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
+              android:gravity="center_vertical"
+              android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -612,8 +626,8 @@
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
+              android:gravity="center_vertical"
+              android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -662,8 +676,8 @@
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
+              android:gravity="center_vertical"
+              android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -736,45 +750,45 @@
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
+              android:gravity="center_vertical"
+              android:orientation="horizontal">
 
-              <LinearLayout
-                  android:layout_width="0dp"
-                  android:layout_height="wrap_content"
-                  android:layout_weight="1"
-                  android:orientation="vertical">
-
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="Artwork Cache"
-                      android:textColor="?attr/rsTextPrimary"
-                      android:textSize="14sp"
-                      android:textStyle="bold" />
-
-                  <TextView
-                      android:id="@+id/tvArtworkCacheStatus"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:layout_marginTop="2dp"
-                      android:text="Calculating size..."
-                      android:textColor="?attr/rsTextSecondary"
-                      android:textSize="12sp" />
-              </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
               <TextView
-                  android:id="@+id/btnClearArtworkCache"
                   android:layout_width="wrap_content"
-                  android:layout_height="36dp"
-                  android:background="@drawable/btn_primary_bg"
-                  android:gravity="center"
-                  android:paddingStart="16dp"
-                  android:paddingEnd="16dp"
-                  android:text="Clear"
+                  android:layout_height="wrap_content"
+                  android:text="Artwork Cache"
                   android:textColor="?attr/rsTextPrimary"
-                  android:textSize="12sp"
+                  android:textSize="14sp"
                   android:textStyle="bold" />
+
+              <TextView
+                  android:id="@+id/tvArtworkCacheStatus"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="2dp"
+                  android:text="Calculating size..."
+                  android:textColor="?attr/rsTextSecondary"
+                  android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnClearArtworkCache"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/btn_primary_bg"
+                android:gravity="center"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="Clear"
+                android:textColor="?attr/rsTextPrimary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
           </LinearLayout>
 
           <View
@@ -787,44 +801,44 @@
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
+              android:gravity="center_vertical"
+              android:orientation="horizontal">
 
-              <LinearLayout
-                  android:layout_width="0dp"
-                  android:layout_height="wrap_content"
-                  android:layout_weight="1"
-                  android:orientation="vertical">
-
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="Server Songs"
-                      android:textColor="?attr/rsTextPrimary"
-                      android:textSize="14sp"
-                      android:textStyle="bold" />
-
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:layout_marginTop="2dp"
-                      android:text="Remove synced companion server tracks"
-                      android:textColor="?attr/rsTextSecondary"
-                      android:textSize="12sp" />
-              </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
               <TextView
-                  android:id="@+id/btnClearServerSongs"
                   android:layout_width="wrap_content"
-                  android:layout_height="36dp"
-                  android:background="@drawable/btn_primary_bg"
-                  android:gravity="center"
-                  android:paddingStart="16dp"
-                  android:paddingEnd="16dp"
-                  android:text="Clear"
+                  android:layout_height="wrap_content"
+                  android:text="Server Songs"
                   android:textColor="?attr/rsTextPrimary"
-                  android:textSize="12sp"
+                  android:textSize="14sp"
                   android:textStyle="bold" />
+
+              <TextView
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="2dp"
+                  android:text="Remove synced companion server tracks"
+                  android:textColor="?attr/rsTextSecondary"
+                  android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnClearServerSongs"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/btn_primary_bg"
+                android:gravity="center"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="Clear"
+                android:textColor="?attr/rsTextPrimary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
           </LinearLayout>
 
           <View
@@ -837,45 +851,45 @@
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
+              android:gravity="center_vertical"
+              android:orientation="horizontal">
 
-              <LinearLayout
-                  android:layout_width="0dp"
-                  android:layout_height="wrap_content"
-                  android:layout_weight="1"
-                  android:orientation="vertical">
-
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="Stream Cache"
-                      android:textColor="?attr/rsTextPrimary"
-                      android:textSize="14sp"
-                      android:textStyle="bold" />
-
-                  <TextView
-                      android:id="@+id/tvStreamCacheStatus"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:layout_marginTop="2dp"
-                      android:text="Clear cached audio streams"
-                      android:textColor="?attr/rsTextSecondary"
-                      android:textSize="12sp" />
-              </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
               <TextView
-                  android:id="@+id/btnClearStreamCache"
                   android:layout_width="wrap_content"
-                  android:layout_height="36dp"
-                  android:background="@drawable/btn_primary_bg"
-                  android:gravity="center"
-                  android:paddingStart="16dp"
-                  android:paddingEnd="16dp"
-                  android:text="Clear"
+                  android:layout_height="wrap_content"
+                  android:text="Stream Cache"
                   android:textColor="?attr/rsTextPrimary"
-                  android:textSize="12sp"
+                  android:textSize="14sp"
                   android:textStyle="bold" />
+
+              <TextView
+                  android:id="@+id/tvStreamCacheStatus"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="2dp"
+                  android:text="Clear cached audio streams"
+                  android:textColor="?attr/rsTextSecondary"
+                  android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnClearStreamCache"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/btn_primary_bg"
+                android:gravity="center"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="Clear"
+                android:textColor="?attr/rsTextPrimary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
           </LinearLayout>
 
           <View
@@ -888,45 +902,45 @@
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
+              android:gravity="center_vertical"
+              android:orientation="horizontal">
 
-              <LinearLayout
-                  android:layout_width="0dp"
-                  android:layout_height="wrap_content"
-                  android:layout_weight="1"
-                  android:orientation="vertical">
-
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="All Cache and Metadata"
-                      android:textColor="?attr/rsTextPrimary"
-                      android:textSize="14sp"
-                      android:textStyle="bold" />
-
-                  <TextView
-                      android:id="@+id/tvAllCacheStatus"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:layout_marginTop="2dp"
-                      android:text="Clear remote metadata, server songs, stream caches, etc."
-                      android:textColor="?attr/rsTextSecondary"
-                      android:textSize="12sp" />
-              </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
               <TextView
-                  android:id="@+id/btnClearAllCache"
                   android:layout_width="wrap_content"
-                  android:layout_height="36dp"
-                  android:background="@drawable/btn_primary_bg"
-                  android:gravity="center"
-                  android:paddingStart="16dp"
-                  android:paddingEnd="16dp"
-                  android:text="Clear All"
+                  android:layout_height="wrap_content"
+                  android:text="All Cache and Metadata"
                   android:textColor="?attr/rsTextPrimary"
-                  android:textSize="12sp"
+                  android:textSize="14sp"
                   android:textStyle="bold" />
+
+              <TextView
+                  android:id="@+id/tvAllCacheStatus"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="2dp"
+                  android:text="Clear remote metadata, server songs, stream caches, etc."
+                  android:textColor="?attr/rsTextSecondary"
+                  android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnClearAllCache"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/btn_primary_bg"
+                android:gravity="center"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="Clear All"
+                android:textColor="?attr/rsTextPrimary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
           </LinearLayout>
 
           <View
@@ -939,44 +953,44 @@
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:orientation="horizontal"
-              android:gravity="center_vertical">
+              android:gravity="center_vertical"
+              android:orientation="horizontal">
 
-              <LinearLayout
-                  android:layout_width="0dp"
-                  android:layout_height="wrap_content"
-                  android:layout_weight="1"
-                  android:orientation="vertical">
-
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="Repair Library Metadata"
-                      android:textColor="?attr/rsTextPrimary"
-                      android:textSize="14sp"
-                      android:textStyle="bold" />
-
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:layout_marginTop="2dp"
-                      android:text="Re-fetch basic info and artwork for all songs"
-                      android:textColor="?attr/rsTextSecondary"
-                      android:textSize="12sp" />
-              </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
               <TextView
-                  android:id="@+id/btnRepairMetadata"
                   android:layout_width="wrap_content"
-                  android:layout_height="36dp"
-                  android:background="@drawable/btn_primary_bg"
-                  android:gravity="center"
-                  android:paddingStart="16dp"
-                  android:paddingEnd="16dp"
-                  android:text="Repair"
+                  android:layout_height="wrap_content"
+                  android:text="Repair Library Metadata"
                   android:textColor="?attr/rsTextPrimary"
-                  android:textSize="12sp"
+                  android:textSize="14sp"
                   android:textStyle="bold" />
+
+              <TextView
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="2dp"
+                  android:text="Re-fetch basic info and artwork for all songs"
+                  android:textColor="?attr/rsTextSecondary"
+                  android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnRepairMetadata"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/btn_primary_bg"
+                android:gravity="center"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="Repair"
+                android:textColor="?attr/rsTextPrimary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
           </LinearLayout>
 
         </LinearLayout>

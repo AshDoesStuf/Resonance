@@ -28,6 +28,16 @@
           android:textSize="15sp"
           android:textStyle="bold" />
 
+      <!-- Play the taste-based "For You" mix -->
+      <ImageButton
+          android:id="@+id/btnForYou"
+          android:layout_width="40dp"
+          android:layout_height="40dp"
+          android:background="?attr/selectableItemBackgroundBorderless"
+          android:contentDescription="Play For You mix"
+          android:src="@drawable/ic_auto_awesome"
+          app:tint="?attr/rsTextSecondary" />
+
       <!-- Toggle grid/list view -->
       <ImageButton
           android:id="@+id/btnToggleView"

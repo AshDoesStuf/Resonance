@@ -23,6 +23,11 @@ public interface SongMetadataDao {
   @Query("SELECT * FROM song_metadata WHERE status = 'PENDING' AND retryCount < :maxRetries ORDER BY lastRetryTimestamp ASC LIMIT :limit")
   List<SongMetadataEntity> getPending(int maxRetries, int limit);
 
+  /** Re-queues tracks that were marked COMPLETED but never got any genre (e.g. no API key yet). */
+  @Query("UPDATE song_metadata SET status = 'PENDING', retryCount = 0, lastRetryTimestamp = 0 "
+          + "WHERE status = 'COMPLETED' AND (genres IS NULL OR genres = '')")
+  int requeueMissingGenres();
+
   @Query("SELECT COUNT(*) FROM song_metadata WHERE status = 'PENDING'")
   int getPendingCount();
 

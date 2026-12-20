@@ -53,7 +53,7 @@ public class PlaylistsFragment extends Fragment {
     btnToggle = view.findViewById(R.id.btnToggleView);
 
     adapter = new PlaylistsAdapter(requireContext(),
-            name -> startActivity(PlaylistDetailActivity.createIntent(requireContext(), name)));
+        name -> startActivity(PlaylistDetailActivity.createIntent(requireContext(), name)));
 
 
     adapter.setLongClickListener(this::showPlaylistOptions);
@@ -65,10 +65,10 @@ public class PlaylistsFragment extends Fragment {
       }
     };
     androidx.localbroadcastmanager.content.LocalBroadcastManager
-            .getInstance(requireContext())
-            .registerReceiver(libraryReceiver,
-                    new android.content.IntentFilter(
-                            me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED));
+        .getInstance(requireContext())
+        .registerReceiver(libraryReceiver,
+            new android.content.IntentFilter(
+                me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED));
 
     rv.setAdapter(adapter);
     isGridMode = requireActivity().getPreferences(MODE_PRIVATE).getBoolean(PREF_GRID_MODE, false);
@@ -82,6 +82,9 @@ public class PlaylistsFragment extends Fragment {
       applyLayoutManager();
     });
 
+
+    view.findViewById(R.id.btnForYou).setOnClickListener(v -> playForYouMix());
+
     // New playlist
     view.findViewById(R.id.btnNewPlaylist).setOnClickListener(v -> showCreateSheet());
     view.findViewById(R.id.btnImportPlaylist).setOnClickListener(v -> openFilePicker());
@@ -92,60 +95,101 @@ public class PlaylistsFragment extends Fragment {
     super.onDestroyView();
     if (libraryReceiver != null) {
       androidx.localbroadcastmanager.content.LocalBroadcastManager
-              .getInstance(requireContext())
-              .unregisterReceiver(libraryReceiver);
+          .getInstance(requireContext())
+          .unregisterReceiver(libraryReceiver);
     }
   }
 
   private void applyLayoutManager() {
     btnToggle.setImageResource(
-            isGridMode ? R.drawable.ic_list_view : R.drawable.ic_grid_view);
+        isGridMode ? R.drawable.ic_list_view : R.drawable.ic_grid_view);
 
     adapter.setViewMode(isGridMode ? PlaylistsAdapter.GRID : PlaylistsAdapter.LIST);
 
     rv.setLayoutManager(isGridMode
-            ? new GridLayoutManager(requireContext(), 2)
-            : new LinearLayoutManager(requireContext()));
+        ? new GridLayoutManager(requireContext(), 2)
+        : new LinearLayoutManager(requireContext()));
+  }
+
+  private void playForYouMix() {
+    final android.content.Context app = requireContext().getApplicationContext();
+    android.widget.Toast.makeText(app, "Building your For You mix…",
+        android.widget.Toast.LENGTH_SHORT).show();
+
+    // Scoring reads the DB and the song library, so keep it off the main thread.
+    new Thread(() -> {
+      final java.util.List<me.ash.resonance.song.Song> songs =
+          me.ash.resonance.playlist.SmartPlaylistGenerator.generateForYouMix(app);
+
+      new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+        if (songs.isEmpty()) {
+          android.widget.Toast.makeText(app,
+              "Not enough data yet - genres are still being fetched in the background",
+              android.widget.Toast.LENGTH_LONG).show();
+          return;
+        }
+
+        java.util.List<androidx.media3.common.MediaItem> items = new java.util.ArrayList<>();
+        for (me.ash.resonance.song.Song s : songs) {
+          androidx.media3.common.MediaMetadata metadata =
+              new androidx.media3.common.MediaMetadata.Builder()
+                  .setTitle(s.title)
+                  .setArtist(s.artist)
+                  .setArtworkUri(s.albumArtUri)
+                  .build();
+          items.add(new androidx.media3.common.MediaItem.Builder()
+              .setUri(s.uri)
+              .setMediaId(String.valueOf(s.id))
+              .setMediaMetadata(metadata)
+              .build());
+        }
+
+        ((me.ash.resonance.ResonanceApp) app).getSharedController(controller -> {
+          me.ash.resonance.queue.QueueManager.get().setActiveRadio(null);
+          me.ash.resonance.queue.QueueManager.get().setQueue(controller, items, 0);
+        });
+      });
+    }).start();
   }
 
   // ── Sheets ────────────────────────────────────────────────────────────
 
   private void showCreateSheet() {
     ResonanceInputSheet.newInstance(
-            "New Playlist", "Playlist name", "", "Create",
-            name -> {
-              PlaylistManager.get(requireContext()).createPlaylist(name);
-              adapter.refresh();
-            }
+        "New Playlist", "Playlist name", "", "Create",
+        name -> {
+          PlaylistManager.get(requireContext()).createPlaylist(name);
+          adapter.refresh();
+        }
     ).show(getChildFragmentManager(), "InputSheet");
   }
 
   private void showPlaylistOptions(String name) {
     PlaylistOptionsSheet.newInstance(name,
-            () -> showRenameSheet(name),
-            () -> showDeleteSheet(name)
+        () -> showRenameSheet(name),
+        () -> showDeleteSheet(name)
     ).show(getChildFragmentManager(), "OptionsSheet");
   }
 
   private void showRenameSheet(String oldName) {
     ResonanceInputSheet.newInstance(
-            "Rename Playlist", "Playlist name", oldName, "Rename",
-            newName -> {
-              if (newName.equals(oldName)) return;
-              PlaylistManager.get(requireContext()).renamePlaylist(oldName, newName);
-              adapter.refresh();
-            }
+        "Rename Playlist", "Playlist name", oldName, "Rename",
+        newName -> {
+          if (newName.equals(oldName)) return;
+          PlaylistManager.get(requireContext()).renamePlaylist(oldName, newName);
+          adapter.refresh();
+        }
     ).show(getChildFragmentManager(), "InputSheet");
   }
 
   private void showDeleteSheet(String name) {
     ResonanceConfirmSheet.newInstance(
-            "Delete \"" + name + "\"?",
-            "This will remove the playlist but not the songs.",
-            () -> {
-              PlaylistManager.get(requireContext()).deletePlaylist(name);
-              adapter.refresh();
-            }
+        "Delete \"" + name + "\"?",
+        "This will remove the playlist but not the songs.",
+        () -> {
+          PlaylistManager.get(requireContext()).deletePlaylist(name);
+          adapter.refresh();
+        }
     ).show(getChildFragmentManager(), ResonanceConfirmSheet.TAG);
   }
 
@@ -155,10 +199,10 @@ public class PlaylistsFragment extends Fragment {
     // Accept both .m3u and .m3u8
     intent.setType("*/*");
     intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
-            "audio/x-mpegurl",
-            "application/x-mpegurl",
-            "audio/mpegurl",
-            "*/*"  // fallback — some file managers don't set MIME correctly
+        "audio/x-mpegurl",
+        "application/x-mpegurl",
+        "audio/mpegurl",
+        "*/*"  // fallback — some file managers don't set MIME correctly
     });
     startActivityForResult(intent, REQUEST_M3U);
   }
@@ -167,33 +211,33 @@ public class PlaylistsFragment extends Fragment {
   public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
     super.onActivityResult(requestCode, resultCode, data);
     if (requestCode != REQUEST_M3U
-            || resultCode != android.app.Activity.RESULT_OK
-            || data == null || data.getData() == null) return;
+        || resultCode != android.app.Activity.RESULT_OK
+        || data == null || data.getData() == null) return;
 
     Uri fileUri = data.getData();
     // Persist read permission across process restarts
     requireContext().getContentResolver().takePersistableUriPermission(
-            fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
     // Show a loading indicator
     android.widget.Toast.makeText(requireContext(),
-            "Importing playlist…", android.widget.Toast.LENGTH_SHORT).show();
+        "Importing playlist…", android.widget.Toast.LENGTH_SHORT).show();
 
     M3uImporter.importFromUri(requireContext(), fileUri, new M3uImporter.ImportCallback() {
       @Override
       public void onDone(String name, int matched, int total) {
         adapter.refresh();
         String msg = "Imported \"" + name + "\" — "
-                + matched + "/" + total + " songs matched";
+            + matched + "/" + total + " songs matched";
         android.widget.Toast.makeText(requireContext(),
-                msg, android.widget.Toast.LENGTH_LONG).show();
+            msg, android.widget.Toast.LENGTH_LONG).show();
       }
 
       @Override
       public void onError(String message) {
         android.widget.Toast.makeText(requireContext(),
-                "Import failed: " + message,
-                android.widget.Toast.LENGTH_LONG).show();
+            "Import failed: " + message,
+            android.widget.Toast.LENGTH_LONG).show();
       }
     });
   }

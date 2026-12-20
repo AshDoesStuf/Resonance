@@ -36,6 +36,16 @@ public class MetadataEnrichmentWorker extends Worker {
     Log.d(TAG, "Starting metadata enrichment batch");
     AppDatabase db = AppDatabase.get(getApplicationContext());
     SongMetadataDao dao = db.songMetadataDao();
+
+    // One-time backfill: tracks enriched before genres were fetched properly have none.
+    android.content.SharedPreferences prefs =
+            getApplicationContext().getSharedPreferences("resonance_metadata", Context.MODE_PRIVATE);
+    if (!prefs.getBoolean("genre_backfill_v1", false)) {
+      int requeued = dao.requeueMissingGenres();
+      prefs.edit().putBoolean("genre_backfill_v1", true).apply();
+      Log.d(TAG, "Re-queued " + requeued + " tracks with missing genres");
+    }
+
     List<SongMetadataEntity> pending = dao.getPending(MAX_RETRIES, BATCH_SIZE);
 
     if (pending.isEmpty()) {
