@@ -21,7 +21,7 @@ public class SmartPlaylistGenerator {
    */
   public static List<Song> generateGenreMix(Context context, String targetGenre) {
     SongMetadataDao dao = AppDatabase.get(context).songMetadataDao();
-    List<Song> allSongs = MusicLoader.loadSongs(context);
+    List<Song> allSongs = MusicLoader.loadLibrary(context);
     List<Song> result = new ArrayList<>();
 
     for (Song song : allSongs) {

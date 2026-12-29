@@ -86,7 +86,7 @@ public class ArtistDetailActivity extends BaseDetailActivity {
       // Local library mode
       new Thread(() -> {
         List<Song> localSongs = new ArrayList<>();
-        for (Song s : MusicLoader.loadSongs(this)) {
+        for (Song s : MusicLoader.loadLibrary(this)) {
           if (name != null && name.equalsIgnoreCase(s.artist)) {
             localSongs.add(s);
           }

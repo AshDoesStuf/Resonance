@@ -29,7 +29,29 @@ public class MusicLoader {
   }
 
   /**
+   * Songs to show in library lists, without duplicate or stale entries.
    * Must be called off the main thread.
+   */
+  public static List<Song> loadLibrary(Context context) {
+    List<Song> out = new ArrayList<>();
+    for (Song s : loadSongs(context)) if (!s.hidden) out.add(s);
+    return out;
+  }
+
+  /** IDs of every audio file MediaStore knows about, or null if it can't be queried. */
+  private static Set<Long> existingAudioIds(Context context) {
+    try (Cursor c = context.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+        new String[]{MediaStore.Audio.Media._ID}, null, null, null)) {
+      if (c == null) return null;
+      Set<Long> ids = new HashSet<>();
+      while (c.moveToNext()) ids.add(c.getLong(0));
+      return ids;
+    }
+  }
+
+  /**
+   * Must be called off the main thread.
+   * Includes hidden entries, for resolving IDs stored in playlists and stats.
    */
   public static synchronized List<Song> loadSongs(Context context) {
     if (cache != null) return cache;
@@ -57,6 +79,8 @@ public class MusicLoader {
 
     List<ImportedSongEntity> imported = AppDatabase.get(context).importedSongDao().getAll();
     List<DownloadedSongEntity> downloaded = AppDatabase.get(context).downloadedSongDao().getAll();
+
+    Set<Long> fileIds = existingAudioIds(context);
 
     // Build a set of localIds that are already imported
     Set<Long> importedIds = new HashSet<>();
@@ -135,6 +159,8 @@ public class MusicLoader {
       s.videoId = e.videoId;
       s.imported = true;
       s.path = importedPaths.get(e.localId);
+      // The file was deleted, or rescanned under a new ID (e.g. after its tags changed).
+      s.hidden = fileIds != null && !fileIds.contains(e.localId);
       songs.add(s);
     }
 
@@ -151,17 +177,22 @@ public class MusicLoader {
       Song s = new Song(sid, e.title, e.artist, e.album, e.duration, uri, artUri);
       s.videoId = e.videoId;
       s.downloaded = true;
+      s.hidden = fileIds != null && !fileIds.contains(e.mediaStoreId);
       songs.add(s);
     }
 
     // Add remote songs (online songs in playlists)
     List<RemoteSongEntity> remote = AppDatabase.get(context).remoteSongDao().getAll();
+    Set<String> videoIdsOnDevice = new HashSet<>();
+    for (Song s : songs) if (!s.hidden && s.videoId != null) videoIdsOnDevice.add(s.videoId);
     for (RemoteSongEntity e : remote) {
       if (seenIds.contains(e.videoId)) continue;
       Uri uri = Uri.parse("ytmusic://" + e.videoId);
       Uri artUri = e.thumbnailUrl != null ? Uri.parse(e.thumbnailUrl) : null;
       Song s = new Song(e.videoId, e.title, e.artist, e.album, e.duration, uri, artUri);
       s.videoId = e.videoId;
+      // Already on the device: don't list the streamed copy as a second song.
+      s.hidden = videoIdsOnDevice.contains(e.videoId);
       songs.add(s);
     }
 
@@ -174,7 +205,7 @@ public class MusicLoader {
     for (LocalFileHashEntity h : hashDao.getAll()) hashes.put(h.localId, h);
 
     for (Song s : songs) {
-      if (s.local || s.imported || s.downloaded) {
+      if (!s.hidden && (s.local || s.imported || s.downloaded)) {
         try {
           LocalFileHashEntity hashEntity = hashes.get(Long.parseLong(s.id));
           if (hashEntity != null) {
@@ -215,12 +246,58 @@ public class MusicLoader {
       songs.add(s);
     }
 
+    hideStaleServerCopies(songs);
+
     cache = songs;
 
     // Background enrichment queueing
     me.ash.resonance.metadata.MetadataRepository.get(context).enqueueEnrichmentFor(songs);
 
     return songs;
+  }
+
+  /**
+   * A server-only entry for a song whose file is on this device is usually an older upload of it
+   * (the file changed, so it was backed up again). Hide it from library lists; nothing is deleted.
+   */
+  private static void hideStaleServerCopies(List<Song> songs) {
+    java.util.Map<String, List<Song>> onDevice = new java.util.HashMap<>();
+    for (Song s : songs) {
+      if (!s.hidden && (s.local || s.imported || s.downloaded)) {
+        onDevice.computeIfAbsent(titleKey(s.title), k -> new ArrayList<>()).add(s);
+      }
+    }
+    for (Song s : songs) {
+      if (!s.server || s.local || s.imported || s.downloaded) continue;
+      List<Song> sameTitle = onDevice.get(titleKey(s.title));
+      if (sameTitle == null) continue;
+      Set<String> artists = me.ash.resonance.recommend.KnownTracks.artistKeys(s.artist);
+      for (Song file : sameTitle) {
+        if (artists.equals(me.ash.resonance.recommend.KnownTracks.artistKeys(file.artist))
+            && Math.abs(seconds(s.duration) - seconds(file.duration)) <= 2) {
+          s.hidden = true;
+          break;
+        }
+      }
+    }
+  }
+
+  private static String titleKey(String title) {
+    if (title == null) return "";
+    return title.toLowerCase(java.util.Locale.ROOT)
+        .replaceAll("\\[[a-z0-9_-]{11}]", "")
+        .replaceAll("[^\\p{L}\\p{M}\\p{N}]", "");
+  }
+
+  private static long seconds(String duration) {
+    if (duration == null) return 0;
+    try {
+      long total = 0;
+      for (String part : duration.split(":")) total = total * 60 + Long.parseLong(part.trim());
+      return total;
+    } catch (NumberFormatException e) {
+      return 0;
+    }
   }
 
   public static List<String> getRecentlyAddedIds(Context context, int limit) {

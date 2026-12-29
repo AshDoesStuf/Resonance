@@ -105,7 +105,7 @@ public class SongsFragment extends Fragment {
                             me.ash.resonance.MusicLibraryEvent.ACTION_LIBRARY_CHANGED));
 
     new Thread(() -> {
-      List<Song> loaded = MusicLoader.loadSongs(requireContext());
+      List<Song> loaded = MusicLoader.loadLibrary(requireContext());
 
       requireActivity().runOnUiThread(() -> {
         allSongs.clear();
@@ -148,7 +148,7 @@ public class SongsFragment extends Fragment {
   private void reloadSongs() {
     new Thread(() -> {
       MusicLoader.invalidate();
-      List<Song> loaded = MusicLoader.loadSongs(requireContext());
+      List<Song> loaded = MusicLoader.loadLibrary(requireContext());
       requireActivity().runOnUiThread(() -> {
         allSongs.clear();
         if (loaded != null) allSongs.addAll(loaded);

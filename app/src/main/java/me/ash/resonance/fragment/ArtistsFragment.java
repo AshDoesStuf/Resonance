@@ -169,7 +169,7 @@ public class ArtistsFragment extends Fragment {
    * Aggregate songs by artist name, sorted alphabetically.
    */
   private List<Artist> buildArtistList() {
-    List<Song> songs = MusicLoader.loadSongs(requireContext());
+    List<Song> songs = MusicLoader.loadLibrary(requireContext());
 
     // Use LinkedHashMap so insertion order is preserved after we sort
     Map<String, Integer> countMap = new LinkedHashMap<>();

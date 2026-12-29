@@ -299,7 +299,7 @@ public class SongSelectionActivity extends AppCompatActivity {
 
   private void loadSongs() {
     new Thread(() -> {
-      List<Song> loaded = MusicLoader.loadSongs(this);
+      List<Song> loaded = MusicLoader.loadLibrary(this);
       runOnUiThread(() -> {
         if (loaded != null) {
           allSongs.clear();

@@ -281,7 +281,7 @@ public class SearchActivity extends AppCompatActivity {
   private void loadLocalSongs() {
     // MusicLoader is fast (MediaStore cursor), run on a background thread anyway
     new Thread(() -> {
-      List<Song> songs = MusicLoader.loadSongs(this);
+      List<Song> songs = MusicLoader.loadLibrary(this);
       runOnUiThread(() -> {
         allSongs = songs;
         // Show all local songs before user types anything

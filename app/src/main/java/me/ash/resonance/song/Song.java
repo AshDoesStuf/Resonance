@@ -20,6 +20,8 @@ public class Song {
   public boolean local = false;
   public boolean server = false;
   public boolean imported = false;
+  /** A stale or second database entry: playlists can still resolve it, library lists skip it. */
+  public boolean hidden = false;
 
   public Song(String id, String title, String artist, String album, String duration, Uri uri, Uri albumArtUri) {
     this(id, null, title, artist, album, duration, uri, albumArtUri);

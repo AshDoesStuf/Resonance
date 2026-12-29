@@ -102,7 +102,7 @@ public class AlbumDetailActivity extends BaseDetailActivity {
       new Thread(() -> {
         List<Song> localSongs = new ArrayList<>();
         // For local albums, we filter by name/artist since we don't have the ID easily in this new Intent
-        for (Song s : MusicLoader.loadSongs(this)) {
+        for (Song s : MusicLoader.loadLibrary(this)) {
           if (title != null && title.equalsIgnoreCase(s.album) &&
               (artist == null || artist.equalsIgnoreCase(s.artist))) {
             localSongs.add(s);

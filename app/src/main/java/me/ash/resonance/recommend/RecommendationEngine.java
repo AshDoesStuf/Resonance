@@ -45,7 +45,7 @@ public class RecommendationEngine {
   }
 
   private static List<Song> rank(Context ctx, int limit, int maxPlays) {
-    List<Song> songs = MusicLoader.loadSongs(ctx);
+    List<Song> songs = MusicLoader.loadLibrary(ctx);
     Map<String, SongMetadataEntity> metaById = new HashMap<>();
     for (SongMetadataEntity e : AppDatabase.get(ctx).songMetadataDao().getAll()) {
       if ("COMPLETED".equals(e.status)) metaById.put(e.songId, e);
