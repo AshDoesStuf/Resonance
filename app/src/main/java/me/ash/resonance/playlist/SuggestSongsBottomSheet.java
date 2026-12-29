@@ -1,7 +1,11 @@
 package me.ash.resonance.playlist;
 
 import android.app.Dialog;
+import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,8 +17,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.OptIn;
-import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -23,6 +25,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -31,11 +34,16 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
+import me.ash.resonance.MusicLoader;
 import me.ash.resonance.R;
 import me.ash.resonance.db.AppDatabase;
 import me.ash.resonance.db.DownloadedSongEntity;
 import me.ash.resonance.db.ImportedSongEntity;
+import me.ash.resonance.db.RemoteSongEntity;
+import me.ash.resonance.recommend.KnownTracks;
+import me.ash.resonance.recommend.TasteProfile;
 import me.ash.resonance.services.PlaylistSuggestionService;
 import me.ash.resonance.song.Song;
 import me.ash.resonance.search.SearchResultAdapter;
@@ -46,8 +54,12 @@ import me.ash.resonance.yt.YtTrack;
 
 public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
 
+  private static final String TAG = "SuggestSongs";
+  private static final long SEARCH_WAIT_SECONDS = 20;
+  private static final Handler MAIN = new Handler(Looper.getMainLooper());
   private static final String ARG_PLAYLIST_NAME = "playlist_name";
-  private static final int MAX_SEEDS = 5;
+  private static final int MAX_SEEDS = 8;
+  private static final int MAX_SUGGESTIONS = 50;
 
   // ── In-memory suggestion cache ────────────────────────────────────────────
   // Keyed by playlistName. Cleared when songs are added so the next open
@@ -91,12 +103,24 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
 
   // ── Constructor ───────────────────────────────────────────────────────────
 
-  private static <T> List<T> pickSample(List<T> list, int n) {
-    if (list.size() <= n) return new ArrayList<>(list);
-    List<T> sample = new ArrayList<>(n);
-    double step = (double) list.size() / n;
-    for (int i = 0; i < n; i++) sample.add(list.get((int) (i * step)));
-    return sample;
+  /** Random seeds, one per artist first, so a big artist block can't decide everything. */
+  private static List<Song> pickSeeds(List<Song> playlist, int n) {
+    List<Song> shuffled = new ArrayList<>(playlist);
+    Collections.shuffle(shuffled);
+    List<Song> picked = new ArrayList<>();
+    List<Song> repeats = new ArrayList<>();
+    Set<String> artists = new HashSet<>();
+    for (Song song : shuffled) {
+      Set<String> keys = KnownTracks.artistKeys(song.artist);
+      if (keys.isEmpty() || !artists.containsAll(keys)) {
+        picked.add(song);
+        artists.addAll(keys);
+      } else {
+        repeats.add(song);
+      }
+    }
+    picked.addAll(repeats);
+    return new ArrayList<>(picked.subList(0, Math.min(n, picked.size())));
   }
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
@@ -299,165 +323,167 @@ public class SuggestSongsBottomSheet extends BottomSheetDialogFragment {
 
   /**
    * Entry point. Serves from cache if available and fresh; otherwise fetches.
-   * The exclusion filter is always re-applied even on a cache hit so that songs
-   * added since the last fetch are still hidden.
+   * The exclusion filter is always re-applied, so songs added or downloaded since the last
+   * fetch are still hidden.
    */
   private void loadSuggestions() {
     CachedSuggestions cached = suggestionCache.get(playlistName);
+    List<YtTrack> cachedTracks = cached != null && !cached.isExpired() ? cached.tracks : null;
 
-    if (cached != null && !cached.isExpired()) {
-      // Cache hit — still filter against the current playlist state in background
-      Executors.newSingleThreadExecutor().execute(() -> {
-        Set<String> excluded = buildExclusionSet();
-        List<YtTrack> filtered = filterExisting(cached.tracks, excluded);
-        if (getActivity() == null) return;
-        getActivity().runOnUiThread(() -> {
+    if (cachedTracks == null && currentPlaylist.isEmpty()) {
+      setState(State.EMPTY);
+      return;
+    }
+
+    // Capture on the main thread: the sheet may be dismissed while we work.
+    Context app = requireContext().getApplicationContext();
+    ExecutorService worker = Executors.newSingleThreadExecutor();
+    worker.execute(() -> {
+      try {
+        KnownTracks known = buildKnownTracks(app);
+        List<YtTrack> tracks = cachedTracks != null ? cachedTracks : fetchSuggestions(app, known);
+        List<YtTrack> filtered = filterExisting(tracks, known);
+        MAIN.post(() -> {
+          // Cache is only touched on the main thread.
+          if (cachedTracks == null && tracks != null && !tracks.isEmpty()) {
+            suggestionCache.put(playlistName, new CachedSuggestions(tracks));
+          }
+          if (!isAdded()) return;
           showResults(filtered);
+          if (tracks == null) showLoadError(app);
         });
-      });
-      return;
-    }
+      } catch (Exception e) {
+        Log.e(TAG, "Suggestions failed", e);
+        MAIN.post(() -> {
+          if (!isAdded()) return;
+          setState(State.EMPTY);
+          showLoadError(app);
+        });
+      }
+    });
+    worker.shutdown();
+  }
 
-    // Cache miss — full resolve + suggest pipeline
-    if (currentPlaylist.isEmpty()) {
-      if (getActivity() != null) getActivity().runOnUiThread(() -> setState(State.EMPTY));
-      return;
-    }
-
-    resolveAndSuggest();
+  private void showLoadError(Context app) {
+    Toast.makeText(app, "Could not load suggestions", Toast.LENGTH_SHORT).show();
   }
 
   // ── Loading ───────────────────────────────────────────────────────────────
 
-  @OptIn(markerClass = UnstableApi.class)
-  private void resolveAndSuggest() {
-    ExecutorService pool = Executors.newFixedThreadPool(6);
+  private List<YtTrack> fetchSuggestions(Context app, KnownTracks known)
+      throws InterruptedException {
+    List<YtTrack> seeds = resolveSeeds(pickSeeds(currentPlaylist, MAX_SEEDS));
+    if (seeds.isEmpty()) return null;
 
-    pool.submit(() -> {
-      // Step 1: exclusion set (DB reads — must be off main thread)
-      Set<String> excluded = buildExclusionSet();
+    Map<String, Double> playlistArtists = new HashMap<>();
+    for (Song song : currentPlaylist) {
+      for (String a : KnownTracks.artistKeys(song.artist)) {
+        playlistArtists.merge(a, 1.0, Double::sum);
+      }
+    }
+    double max = 1;
+    for (double v : playlistArtists.values()) max = Math.max(max, v);
+    for (Map.Entry<String, Double> e : playlistArtists.entrySet()) e.setValue(e.getValue() / max);
 
-      // Step 2: search YouTube for real video IDs to use as seeds
-      List<Song> sample = pickSample(currentPlaylist, MAX_SEEDS);
-      List<YtTrack> resolvedSeeds = new ArrayList<>();
-      CountDownLatch latch = new CountDownLatch(sample.size());
+    return new PlaylistSuggestionService().suggest(seeds, known, playlistArtists,
+        TasteProfile.load(app).artists, MAX_SUGGESTIONS);
+  }
 
-      for (Song song : sample) {
-        String query = ((song.title != null ? song.title : "") + " " +
-            (song.artist != null ? song.artist : "")).trim();
+  /**
+   * Songs that already have a video ID are used directly. Others are searched, and a result
+   * is only accepted if it really is that song, so a bad search hit can't skew the radio.
+   */
+  private List<YtTrack> resolveSeeds(List<Song> songs) throws InterruptedException {
+    List<YtTrack> seeds = Collections.synchronizedList(new ArrayList<>());
+    CountDownLatch latch = new CountDownLatch(songs.size());
 
-        YtMusicService.get().search(query, YoutubeSearchQueryHandlerFactory.MUSIC_SONGS, new YtMusicService.SearchCallback() {
-          @Override
-          public void onResults(List<YtTrack> tracks) {
-            if (!tracks.isEmpty()) {
-              synchronized (resolvedSeeds) {
-                resolvedSeeds.add(tracks.get(0));
-              }
-            }
-            latch.countDown();
-          }
-
-          @Override
-          public void onError(Exception e) {
-            latch.countDown();
-          }
-        });
+    for (Song song : songs) {
+      long seconds = parseSeconds(song.duration);
+      if (song.videoId != null && !song.videoId.isEmpty()) {
+        seeds.add(new YtTrack(song.videoId, song.title, song.artist, song.album,
+            null, seconds, null));
+        latch.countDown();
+        continue;
       }
 
-      try {
-        latch.await();
-      } catch (InterruptedException ignored) {
-        Thread.currentThread().interrupt();
-      }
+      KnownTracks wanted = new KnownTracks();
+      wanted.add(null, song.title, song.artist, seconds);
+      String artist = KnownTracks.artistKeys(song.artist).isEmpty() ? "" : song.artist;
+      String query = ((song.title != null ? song.title : "") + " " + artist).trim();
 
-      if (resolvedSeeds.isEmpty()) {
-        if (getActivity() != null) getActivity().runOnUiThread(() -> setState(State.EMPTY));
-        return;
-      }
-
-      // Step 3: get suggestions, cache them, then filter and show
-      new PlaylistSuggestionService().suggest(resolvedSeeds, 50,
+      YtMusicService.get().search(query, YoutubeSearchQueryHandlerFactory.MUSIC_SONGS,
           new YtMusicService.SearchCallback() {
             @Override
             public void onResults(List<YtTrack> tracks) {
-              if (getActivity() == null) return;
-
-              // Cache the raw (unfiltered) results so re-opens are instant.
-              // Filtering is cheap and always re-run against the live playlist.
-              if (tracks != null && !tracks.isEmpty()) {
-                suggestionCache.put(playlistName, new CachedSuggestions(tracks));
+              for (YtTrack t : tracks) {
+                if (wanted.contains(null, t.title, t.artist, t.durationSeconds)) {
+                  seeds.add(t);
+                  break;
+                }
               }
-
-              List<YtTrack> filtered = filterExisting(tracks, excluded);
-
-              getActivity().runOnUiThread(() -> {
-                showResults(filtered);
-              });
+              latch.countDown();
             }
 
             @Override
             public void onError(Exception e) {
-              if (getActivity() == null) return;
-              getActivity().runOnUiThread(() -> {
-                setState(State.EMPTY);
-                Toast.makeText(requireContext(),
-                    "Could not load suggestions", Toast.LENGTH_SHORT).show();
-              });
+              latch.countDown();
             }
           });
-    });
+    }
 
-    pool.shutdown();
+    latch.await(SEARCH_WAIT_SECONDS, TimeUnit.SECONDS);
+    synchronized (seeds) {
+      return new ArrayList<>(seeds);
+    }
   }
 
-  // ── Full fetch pipeline ───────────────────────────────────────────────────
+  // ── Exclusion ─────────────────────────────────────────────────────────────
 
   /**
-   * Builds the set of YouTube video IDs that already exist in this playlist
-   * in any form (direct video ID, downloaded mediaStoreId, or imported localId).
-   * Must be called off the main thread (Room queries).
+   * Everything in this playlist and in the library, whatever its source.
+   * Must be called off the main thread.
    */
-  private Set<String> buildExclusionSet() {
-    Set<String> excluded = new HashSet<>();
+  private KnownTracks buildKnownTracks(Context app) {
+    KnownTracks known = new KnownTracks();
+    for (Song song : currentPlaylist) addSong(known, song);
+    for (Song song : MusicLoader.loadSongs(app)) addSong(known, song);
 
-    List<String> playlistIds = PlaylistManager.get(requireContext())
-        .getAllPlaylists()
-        .getOrDefault(playlistName, new ArrayList<>());
-
-    Set<String> playlistIdSet = new HashSet<>(playlistIds);
-
-    // 1. Direct video ID matches (previously added suggestions)
-    excluded.addAll(playlistIdSet);
-
-    AppDatabase db = AppDatabase.get(requireContext());
-
-    // 2. Downloaded songs stored in playlist by mediaStoreId
+    // Read the tables too: MusicLoader's cache can lag behind recent adds.
+    AppDatabase db = AppDatabase.get(app);
     for (DownloadedSongEntity e : db.downloadedSongDao().getAll()) {
-      if (playlistIdSet.contains(String.valueOf(e.mediaStoreId)) && e.videoId != null) {
-        excluded.add(e.videoId);
-      }
+      known.add(e.videoId, e.title, e.artist, e.durationSeconds);
     }
-
-    // 3. Imported songs stored in playlist by localId
     for (ImportedSongEntity e : db.importedSongDao().getAll()) {
-      if (playlistIdSet.contains(String.valueOf(e.localId)) && e.videoId != null) {
-        excluded.add(e.videoId);
-      }
+      known.add(e.videoId, e.title, e.artist, e.durationSeconds);
     }
-
-    return excluded;
+    for (RemoteSongEntity e : db.remoteSongDao().getAll()) {
+      known.add(e.videoId, e.title, e.artist, e.durationSeconds);
+    }
+    return known;
   }
 
-  // ── Exclusion set ─────────────────────────────────────────────────────────
+  private static void addSong(KnownTracks known, Song song) {
+    known.add(song.videoId, song.title, song.artist, parseSeconds(song.duration));
+  }
 
-  /**
-   * Removes tracks whose videoId is in the exclusion set.
-   */
-  private List<YtTrack> filterExisting(List<YtTrack> tracks, Set<String> excluded) {
+  /** "m:ss" or "h:mm:ss" to seconds; 0 if unknown. */
+  private static long parseSeconds(String duration) {
+    if (duration == null) return 0;
+    try {
+      long total = 0;
+      for (String part : duration.split(":")) total = total * 60 + Long.parseLong(part.trim());
+      return total;
+    } catch (NumberFormatException e) {
+      return 0;
+    }
+  }
+
+  private List<YtTrack> filterExisting(List<YtTrack> tracks, KnownTracks known) {
     List<YtTrack> result = new ArrayList<>();
     if (tracks == null) return result;
     for (YtTrack t : tracks) {
-      if (t.videoId != null && !excluded.contains(t.videoId)) result.add(t);
+      if (t.videoId != null
+          && !known.contains(t.videoId, t.title, t.artist, t.durationSeconds)) result.add(t);
     }
     return result;
   }

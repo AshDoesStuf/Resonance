@@ -151,10 +151,10 @@ public class ServerRepository {
     }
   }
 
-  public CreateUploadResponse createUpload(String hash, long size, String mimeType, String title, String artist, String album, String videoId, String extension) throws IOException {
+  public CreateUploadResponse createUpload(String hash, long size, String mimeType, String title, String artist, String album, String videoId, String extension, String originalHash) throws IOException {
     if (!authStorage.isConfigured()) throw new IOException("Server not configured");
     String baseUrl = authStorage.getBaseUrl();
-    CreateUploadRequest req = new CreateUploadRequest(hash, size, mimeType, title, artist, album, videoId, extension);
+    CreateUploadRequest req = new CreateUploadRequest(hash, size, mimeType, title, artist, album, videoId, extension, originalHash);
     String json = gson.toJson(req);
 
     Request request = new Request.Builder()
@@ -165,7 +165,7 @@ public class ServerRepository {
 
     try (Response response = client.newCall(request).execute()) {
       if (response.code() == 401 && refreshTokens()) {
-        return createUpload(hash, size, mimeType, title, artist, album, videoId, extension);
+        return createUpload(hash, size, mimeType, title, artist, album, videoId, extension, originalHash);
       }
       if (!response.isSuccessful() || response.body() == null) {
         throw new IOException("Create upload failed: " + response.code());
@@ -534,8 +534,10 @@ public class ServerRepository {
     String album;
     String videoId;
     String extension;
+    String originalHash;
 
-    public CreateUploadRequest(String hash, long size, String mime, String t, String ar, String al, String vid, String ext) {
+    public CreateUploadRequest(String hash, long size, String mime, String t, String ar, String al, String vid, String ext, String original) {
+      this.originalHash = original;
       this.declaredHash = hash;
       this.declaredSize = size;
       this.mimeType = mime;

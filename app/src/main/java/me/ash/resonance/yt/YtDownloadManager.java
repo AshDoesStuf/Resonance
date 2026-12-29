@@ -57,7 +57,10 @@ public class YtDownloadManager {
       new android.os.Handler(android.os.Looper.getMainLooper())
               .post(() -> callback.onProgress("Resolving stream…"));
       try {
-        StreamData stream = YtMusicService.get().resolveStreamUrlBlocking(track.videoId);
+        StreamData stream = YtMusicService.get().resolveMp4StreamBlocking(track.videoId);
+        if (stream == null) {
+          stream = YtMusicService.get().resolveStreamUrlBlocking(track.videoId);
+        }
         if (stream == null) {
           new android.os.Handler(android.os.Looper.getMainLooper())
                   .post(() -> callback.onError("Couldn't resolve stream URL"));
@@ -104,10 +107,24 @@ public class YtDownloadManager {
               .header("Origin", "https://music.youtube.com")
               .build();
 
+      java.io.File raw = java.io.File.createTempFile("dl_", ext, ctx.getCacheDir());
+      java.io.File ready = raw;
       try (Response resp = downloadClient.newCall(req).execute()) {
         if (!resp.isSuccessful() || resp.body() == null) {
           callback.onError("Server returned " + resp.code());
           return;
+        }
+
+        try (java.io.OutputStream out = new java.io.FileOutputStream(raw)) {
+          pipe(resp.body().byteStream(), out);
+        }
+
+        // Embed tags so other apps (which read the file, not our database) see them.
+        // If this fails we still keep the untagged audio.
+        try {
+          ready = AudioTagger.tag(ctx, raw, track);
+        } catch (Exception e) {
+          Log.w(TAG, "Tagging failed for " + track.videoId, e);
         }
 
         // Android 10+ — write directly into MediaStore Audio collection
@@ -136,10 +153,11 @@ public class YtDownloadManager {
         }
 
         try {
-          try (java.io.OutputStream out =
+          try (InputStream in = new java.io.FileInputStream(ready);
+               java.io.OutputStream out =
                        ctx.getContentResolver().openOutputStream(itemUri)) {
             if (out == null) throw new Exception("null output stream");
-            pipe(resp.body().byteStream(), out);
+            pipe(in, out);
           }
         } catch (Exception e) {
           ctx.getContentResolver().delete(itemUri, null, null);
@@ -166,6 +184,9 @@ public class YtDownloadManager {
         saveToRoom(track, itemUri);
 
         callback.onSuccess(track.title);
+      } finally {
+        raw.delete();
+        if (ready != raw) ready.delete();
       }
 
     } catch (Exception e) {

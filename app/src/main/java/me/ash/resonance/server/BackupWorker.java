@@ -128,6 +128,8 @@ public class BackupWorker extends Worker {
   @Override
   public Result doWork() {
     if (!repository.isConfigured()) return Result.success();
+    // Never hash files while they are being rewritten
+    if (!me.ash.resonance.yt.LibraryRetagger.FILE_LOCK.tryLock()) return Result.retry();
     try {
       List<LocalSongInfo> localSongs = scanLocalSongs();
       android.content.SharedPreferences prefs =
@@ -157,6 +159,7 @@ public class BackupWorker extends Worker {
       hashExecutor.shutdownNow();
       ioExecutor.shutdownNow();
       releaseWakeLock();
+      me.ash.resonance.yt.LibraryRetagger.FILE_LOCK.unlock();
     }
   }
 
@@ -179,9 +182,24 @@ public class BackupWorker extends Worker {
     setForegroundAsync(createForegroundInfo(status));
   }
 
+  // Progress counts songs that are completely finished; hashing runs ahead and is shown separately
+  private final AtomicInteger hashedCount = new AtomicInteger();
+  private volatile int finishedCount;
+  private volatile int totalCount;
+
+  private synchronized void report(String activity) {
+    int hashed = hashedCount.get();
+    String status = "Backed up " + finishedCount + "/" + totalCount;
+    if (hashed < totalCount) status += " \u00b7 hashed " + hashed + "/" + totalCount;
+    if (activity != null) status += " \u00b7 " + activity;
+    updateProgress(status, finishedCount, totalCount);
+  }
+
   private void processSongs(List<LocalSongInfo> songs) throws IOException {
     int total = songs.size();
-    AtomicInteger current = new AtomicInteger(0);
+    totalCount = total;
+    finishedCount = 0;
+    hashedCount.set(0);
 
     // Load the whole hash cache once rather than one Room query per song. On a library that is
     // already hashed this makes the "hashing" phase near-instant.
@@ -196,10 +214,8 @@ public class BackupWorker extends Worker {
       hashFutures.add(hashExecutor.submit(() -> {
         if (isStopped()) return;
         updateHash(song, cache);
-        int c = current.incrementAndGet();
-        if (c % 10 == 0 || c == total) {
-          updateProgress("Hashing: " + c + "/" + total, c, total);
-        }
+        int c = hashedCount.incrementAndGet();
+        if (c % 10 == 0 || c == total) report(null);
       }));
     }
 
@@ -220,10 +236,14 @@ public class BackupWorker extends Worker {
       if (isStopped()) break;
 
       // 2. Check and Upload batch
+      report("checking server");
       checkAndUploadBatch(batch);
 
       // 3. Push videoId metadata for songs that have one
       syncVideoIdMetadata(batch);
+
+      finishedCount = end;
+      report(null);
     }
   }
 
@@ -260,7 +280,11 @@ public class BackupWorker extends Worker {
     if (cached != null && cached.size == song.size && cached.dateModified == song.dateModified) {
       song.contentHash = cached.contentHash;
     } else {
-      String hash = HashUtils.calculateSHA256(getApplicationContext(), song.uri, this::isStopped);
+      // Retagged files carry their pre-tagging hash, so the server still recognises them
+      String hash = me.ash.resonance.yt.LibraryRetagger.storedHash(getApplicationContext(), song.uri);
+      if (hash == null) {
+        hash = HashUtils.calculateSHA256(getApplicationContext(), song.uri, this::isStopped);
+      }
       if (hash != null) {
         song.contentHash = hash;
         LocalFileHashEntity entity = new LocalFileHashEntity();
@@ -322,18 +346,20 @@ public class BackupWorker extends Worker {
   }
 
   private void uploadSong(LocalSongInfo song) throws IOException {
-    String status = "Uploading: " + song.title;
-    Data progressData = new Data.Builder().putString("status", status).build();
-    setProgressAsync(progressData);
-    setForegroundAsync(createForegroundInfo(status));
+    report("uploading " + song.title);
 
     String extension = getExtensionFromFileName(song.fileName);
     if (extension == null) {
       Log.w(TAG, "No extension in filename for " + song.title + ", falling back to MIME guess");
       extension = getExtensionFromMime(song.mimeType);
     }
+    // A retagged file's bytes no longer match contentHash, so send both
+    String fileHash = HashUtils.calculateSHA256(getApplicationContext(), song.uri, this::isStopped);
+    if (fileHash == null) throw new IOException("Could not hash " + song.title);
+    String originalHash = fileHash.equals(song.contentHash) ? null : song.contentHash;
     ServerRepository.CreateUploadResponse createRes = repository.createUpload(
-        song.contentHash, song.size, song.mimeType, song.title, song.artist, song.album, song.videoId, extension);
+        fileHash, song.size, song.mimeType, song.title, song.artist, song.album, song.videoId, extension,
+        originalHash);
 
     if (createRes.dedupHit) {
       saveServerMapping(song, createRes.trackId);
@@ -378,7 +404,7 @@ public class BackupWorker extends Worker {
       throw e;
     }
 
-    String trackId = repository.completeUpload(uploadId, song.contentHash, extension);
+    String trackId = repository.completeUpload(uploadId, fileHash, extension);
     saveServerMapping(song, trackId);
   }
 

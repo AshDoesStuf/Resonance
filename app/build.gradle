@@ -92,6 +92,9 @@ dependencies {
     implementation libs.play.services.nearby
     implementation libs.security.crypto
 
+    // Writes title/artist/album/artwork into downloaded files
+    implementation libs.jaudiotagger
+
     testImplementation libs.junit
     androidTestImplementation libs.espresso.core
     androidTestImplementation libs.ext.junit

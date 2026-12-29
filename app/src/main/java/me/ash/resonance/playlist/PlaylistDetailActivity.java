@@ -471,21 +471,22 @@ public class PlaylistDetailActivity extends BaseDetailActivity
          java.io.FileOutputStream fos = new java.io.FileOutputStream(pfd.getFileDescriptor())) {
 
       StringBuilder sb = new StringBuilder("#EXTM3U\n");
+      int exported = 0;
       for (Song s : playlistSongs) {
+        // Streaming-only songs have no file another app could open
+        if (s.path == null) continue;
+        exported++;
         int durationSec = 0;
         if (s.duration != null && s.duration.contains(":")) {
           String[] p = s.duration.split(":");
           durationSec = Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
         }
         sb.append("#EXTINF:").append(durationSec).append(",").append(s.artist).append(" - ").append(s.title).append("\n");
-        if (s.path != null) {
-          sb.append(s.path).append("\n");
-        } else {
-          sb.append(s.uri.toString()).append("\n");
-        }
+        sb.append(s.path).append("\n");
       }
       fos.write(sb.toString().getBytes());
-      Toast.makeText(this, "Playlist exported", Toast.LENGTH_SHORT).show();
+      Toast.makeText(this, "Exported " + exported + " of " + playlistSongs.size() + " songs",
+          Toast.LENGTH_LONG).show();
     } catch (Exception e) {
       Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
     }

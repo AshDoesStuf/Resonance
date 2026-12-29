@@ -64,6 +64,51 @@ public class SettingsActivity extends AppCompatActivity {
   private ActivityResultLauncher<Intent> exportPlaylistsLauncher;
   private ActivityResultLauncher<Intent> importPlaylistsLauncher;
 
+  private final java.util.ArrayDeque<java.util.List<android.net.Uri>> retagBatches =
+      new java.util.ArrayDeque<>();
+  private ActivityResultLauncher<androidx.activity.result.IntentSenderRequest> retagPermissionLauncher;
+
+  private void bindRetagButton() {
+    retagPermissionLauncher = registerForActivityResult(
+        new androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult(),
+        result -> {
+          if (result.getResultCode() != RESULT_OK) {
+            retagBatches.clear();
+            return;
+          }
+          requestNextRetagBatch();
+        });
+
+    findViewById(R.id.btnRetagFiles).setOnClickListener(v -> new Thread(() -> {
+      java.util.List<android.net.Uri> uris = me.ash.resonance.yt.LibraryRetagger.targetUris(this);
+      runOnUiThread(() -> {
+        if (uris.isEmpty()) {
+          android.widget.Toast.makeText(this, "No songs to tag", android.widget.Toast.LENGTH_SHORT).show();
+          return;
+        }
+        retagBatches.clear();
+        // Android caps one write request at 2000 files
+        for (int i = 0; i < uris.size(); i += 2000) {
+          retagBatches.add(uris.subList(i, Math.min(i + 2000, uris.size())));
+        }
+        requestNextRetagBatch();
+      });
+    }).start());
+  }
+
+  private void requestNextRetagBatch() {
+    java.util.List<android.net.Uri> batch = retagBatches.poll();
+    if (batch == null) {
+      me.ash.resonance.yt.LibraryRetagger.enqueue(this);
+      android.widget.Toast.makeText(this, "Tagging started, see notification", android.widget.Toast.LENGTH_LONG).show();
+      return;
+    }
+    android.app.PendingIntent request =
+        android.provider.MediaStore.createWriteRequest(getContentResolver(), batch);
+    retagPermissionLauncher.launch(
+        new androidx.activity.result.IntentSenderRequest.Builder(request.getIntentSender()).build());
+  }
+
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -94,6 +139,7 @@ public class SettingsActivity extends AppCompatActivity {
     bindServerCard();
     bindStorageCard();
     bindBackupCard();
+    bindRetagButton();
   }
 
   private void bindBackupCard() {

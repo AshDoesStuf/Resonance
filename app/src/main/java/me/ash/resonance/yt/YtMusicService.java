@@ -339,6 +339,26 @@ public class YtMusicService {
 
   // ── Innertube player — core stream resolution ─────────────────────────────
 
+  /**
+   * AAC/MP4 stream for downloads, which the widest range of players can read.
+   * Returns null if neither client offers one.
+   */
+  public StreamData resolveMp4StreamBlocking(String videoId) {
+    try {
+      StreamData s = tryVisionOs(videoId);
+      if (s != null && "audio/mp4".equals(s.mimeType())) return s;
+    } catch (Exception e) {
+      Log.w(TAG, "VISIONOS mp4 resolve failed for " + videoId, e);
+    }
+    try {
+      StreamData s = tryIos(videoId);
+      if (s != null && "audio/mp4".equals(s.mimeType())) return s;
+    } catch (Exception e) {
+      Log.w(TAG, "IOS mp4 resolve failed for " + videoId, e);
+    }
+    return null;
+  }
+
   public StreamData resolveStreamUrlBlocking(String videoId) throws Exception {
     // Per-videoId lock so concurrent ExoPlayer open() calls don't
     // each trigger a full resolve — only the first one fetches,

@@ -67,6 +67,9 @@ public class MusicLoader {
     for (DownloadedSongEntity e : downloaded) downloadedMap.put(e.mediaStoreId, e);
 
 
+    // Imported songs are added from the database below, but their file paths come from MediaStore
+    java.util.Map<Long, String> importedPaths = new java.util.HashMap<>();
+
     if (cursor != null) {
       int titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE);
       int durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION);
@@ -78,7 +81,10 @@ public class MusicLoader {
 
       while (cursor.moveToNext()) {
         long id = cursor.getLong(idCol);
-        if (importedIds.contains(id)) continue;
+        if (importedIds.contains(id)) {
+          importedPaths.put(id, cursor.getString(dataCol));
+          continue;
+        }
 
         String title, artist, album, duration, path;
         Uri albumArtUri;
@@ -128,6 +134,7 @@ public class MusicLoader {
       Song s = new Song(String.valueOf(e.localId), e.title, e.artist, e.album, e.duration, uri, artUri);
       s.videoId = e.videoId;
       s.imported = true;
+      s.path = importedPaths.get(e.localId);
       songs.add(s);
     }
 
